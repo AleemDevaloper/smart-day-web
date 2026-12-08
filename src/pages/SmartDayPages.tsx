@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { Link, useNavigate, useOutletContext } from "react-router-dom";
 import InstallButton from "../components/InstallButton";
 import { SmartIcon } from "../components/SmartIcon";
+import { deleteLocalAccount, getLocalAccount, logoutLocalAccount } from "../lib/account";
 import {
   type AppData,
   type Category,
@@ -10,7 +11,7 @@ import {
   type Project,
   type Task,
 } from "../lib/smartday";
-import { dateKey, displayTime, greetingForHour, habitStreak, makeId } from "../lib/smartdayUtils";
+import { dateKey, displayTime, greetingForHour, habitStreak, makeId, normalizeSettings } from "../lib/smartdayUtils";
 import { useSmartDay } from "../lib/useSmartDay";
 import type { PageActions } from "../components/SmartDayShell";
 
@@ -264,7 +265,13 @@ export function CalendarPage() {
   const reminders = data.reminders.filter((reminder) => reminder.scheduledDate === selected && !reminder.isCompleted);
   const routines = data.routines.filter((routine) => routine.completedDates.includes(selected));
   const habits = data.habits.filter((habit) => (habit.logs[selected] ?? 0) > 0);
-  const shiftMonth = (delta: number) => setView(new Date(year, month + delta, 1));
+  const shiftMonth = (delta: number) => {
+    const nextView = new Date(year, month + delta, 1);
+    const selectedDay = Number(selected.slice(-2));
+    const lastDay = new Date(nextView.getFullYear(), nextView.getMonth() + 1, 0).getDate();
+    setView(nextView);
+    setSelected(dateKey(new Date(nextView.getFullYear(), nextView.getMonth(), Math.min(selectedDay, lastDay))));
+  };
   return (
     <>
       <PageIntro eyebrow="SEE THE SHAPE OF YOUR WEEK" title="Calendar" description="Choose a day to see what’s planned." action={<button type="button" className="button button-primary" onClick={() => actions.openCreate("task", selected)}><SmartIcon name="plus" />Add task</button>} />
@@ -499,27 +506,43 @@ export function CategoriesPage() {
 
 export function SettingsPage() {
   const { data, setData } = useSmartDay();
+  const navigate = useNavigate();
   const [message, setMessage] = useState("");
+  const [notificationMessage, setNotificationMessage] = useState("");
+  const [notificationDialog, setNotificationDialog] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const account = getLocalAccount();
+  const browserPermission = "Notification" in window ? Notification.permission : "unsupported";
+  const browserNotificationsActive = data.settings.notificationsEnabled && browserPermission === "granted";
   const updateSettings = (partial: Partial<AppData["settings"]>) => setData((current) => ({ ...current, settings: { ...current.settings, ...partial } }));
+  const saveMinutes = (draft: string, minimum: number, maximum: number, fallback: number, key: "focusDurationMinutes" | "focusBreakMinutes", input: HTMLInputElement) => {
+    const parsed = draft.trim() ? Number(draft) : fallback;
+    const value = Number.isFinite(parsed) ? Math.min(maximum, Math.max(minimum, Math.trunc(parsed))) : fallback;
+    input.value = String(value);
+    if (key === "focusDurationMinutes") {
+      updateSettings({ focusDurationMinutes: value });
+    } else {
+      updateSettings({ focusBreakMinutes: value });
+    }
+  };
 
   const requestNotifications = async () => {
     if (!("Notification" in window)) {
-      setMessage("Notifications are not supported by this browser.");
+      setNotificationMessage("Browser notifications are not supported on this device. In-app alerts will still work while Smart Day is open.");
       return;
     }
     try {
-      const permission = await Notification.requestPermission();
+      const permission = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
       if (permission !== "granted") {
         updateSettings({ notificationsEnabled: false });
-        setMessage(permission === "denied" ? "Notifications are blocked in browser settings." : "Notification permission was not granted.");
+        setNotificationMessage(permission === "denied" ? "Notifications are blocked in browser settings. In-app alerts will still work." : "Notification permission was not granted.");
         return;
       }
       updateSettings({ notificationsEnabled: true });
-      setMessage("Browser notifications are enabled.");
+      setNotificationMessage("Browser notifications are enabled. You can turn them off here at any time.");
     } catch (reason) {
       console.error("Could not request notification permission.", reason);
-      setMessage("The browser could not enable notifications.");
+      setNotificationMessage("The browser could not enable notifications. In-app alerts remain available.");
     }
   };
 
@@ -529,8 +552,10 @@ export function SettingsPage() {
     const link = document.createElement("a");
     link.href = url;
     link.download = `smart-day-backup-${dateKey()}.json`;
+    document.body.append(link);
     link.click();
-    URL.revokeObjectURL(url);
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setMessage("Backup downloaded.");
   };
 
@@ -544,7 +569,7 @@ export function SettingsPage() {
       setData((current) => ({
         ...current,
         ...incoming,
-        settings: { ...current.settings, ...(incoming.settings ?? {}) },
+        settings: normalizeSettings({ ...current.settings, ...(incoming.settings ?? {}) }),
         tasks: incoming.tasks ?? current.tasks,
         habits: incoming.habits ?? current.habits,
         routines: incoming.routines ?? current.routines,
@@ -578,6 +603,8 @@ export function SettingsPage() {
   const deleteAll = () => {
     if (!window.confirm("Delete all Smart Day data saved in this browser? This cannot be undone.")) return;
     localStorage.removeItem("smartday-v2-web");
+    localStorage.removeItem("hasSeenGetStarted");
+    deleteLocalAccount();
     window.location.reload();
   };
 
@@ -593,20 +620,51 @@ export function SettingsPage() {
     setMessage("Profile saved.");
   };
 
+  const toggleNotifications = () => {
+    if (browserNotificationsActive) {
+      updateSettings({ notificationsEnabled: false });
+      setNotificationMessage("Browser notifications are disabled. In-app alerts will still appear while Smart Day is open.");
+      return;
+    }
+    if (!("Notification" in window)) {
+      setNotificationMessage("Browser notifications are not supported on this device. In-app alerts will still work.");
+      return;
+    }
+    if (Notification.permission === "denied") {
+      updateSettings({ notificationsEnabled: false });
+      setNotificationMessage("Notifications are blocked in browser settings. Change that setting to enable browser alerts.");
+      return;
+    }
+    setNotificationDialog(true);
+  };
+
   return (
     <>
       <PageIntro eyebrow="MAKE SMART DAY YOURS" title="Settings" description="Your data stays in this browser. Personalize the app and manage your local backup." />
       <div className="settings-layout">
-        <Card className="settings-card"><div className="section-heading"><div><p className="eyebrow">YOUR DETAILS</p><h3>Profile</h3></div></div><form className="data-form" onSubmit={saveProfile}><label className="field-label">Name<input name="name" defaultValue={data.settings.userProfile?.name ?? ""} placeholder="How should we greet you?" required maxLength={70} /></label><label className="field-label">Email <span className="field-help">Optional · stays on this device</span><input name="email" type="email" defaultValue={data.settings.userProfile?.email ?? ""} placeholder="you@example.com" /></label><label className="field-label">About you<textarea name="bio" defaultValue={data.settings.userProfile?.bio ?? ""} rows={2} placeholder="A short note to yourself" maxLength={240} /></label><button type="submit" className="button button-primary">Save profile</button></form></Card>
+        <Card className="settings-card"><div className="section-heading"><div><p className="eyebrow">YOUR DETAILS</p><h3>Profile</h3></div></div><div className="local-account-row"><div><span className="field-help">Signed in on this device</span><strong>{account?.name}</strong><span className="muted">{account?.email}</span></div><button type="button" className="button button-quiet" onClick={() => { logoutLocalAccount(); navigate("/login", { replace: true }); }}>Log out</button></div><form className="data-form" onSubmit={saveProfile}><label className="field-label">Name<input name="name" defaultValue={data.settings.userProfile?.name ?? ""} placeholder="How should we greet you?" required maxLength={70} /></label><label className="field-label">Email <span className="field-help">Optional · stays on this device</span><input name="email" type="email" defaultValue={data.settings.userProfile?.email ?? ""} placeholder="you@example.com" /></label><label className="field-label">About you<textarea name="bio" defaultValue={data.settings.userProfile?.bio ?? ""} rows={2} placeholder="A short note to yourself" maxLength={240} /></label><button type="submit" className="button button-primary">Save profile</button></form></Card>
 
         <Card className="settings-card"><div className="section-heading"><div><p className="eyebrow">MAKE IT COMFORTABLE</p><h3>Appearance</h3></div></div><div className="setting-block"><span className="setting-label">Color theme</span><div className="segmented-control three"><button type="button" className={data.settings.theme === "dark" ? "selected" : ""} onClick={() => updateSettings({ theme: "dark" })}><SmartIcon name="moon" size={15} />Dark</button><button type="button" className={data.settings.theme === "light" ? "selected" : ""} onClick={() => updateSettings({ theme: "light" })}><SmartIcon name="sun" size={15} />Light</button><button type="button" className={data.settings.theme === "system" ? "selected" : ""} onClick={() => updateSettings({ theme: "system" })}>System</button></div></div><div className="setting-block"><span className="setting-label">Surface style</span><div className="segmented-control three">{(["glass", "mixed", "simple"] as const).map((style) => <button type="button" key={style} className={data.settings.themeStyle === style ? "selected" : ""} onClick={() => updateSettings({ themeStyle: style })}>{style[0].toUpperCase() + style.slice(1)}</button>)}</div></div><div className="setting-block"><span className="setting-label">Accent color</span><div className="accent-picker">{["#0AF272", "#4D9FFF", "#9B7BFF", "#FF9F4D", "#FF5D5D", "#2DD4BF"].map((color) => <button type="button" key={color} aria-label={`Set accent ${color}`} aria-pressed={data.settings.accentColor === color} className={data.settings.accentColor === color ? "selected" : ""} style={{ background: color }} onClick={() => updateSettings({ accentColor: color })} />)}</div></div><label className="check-field"><input type="checkbox" checked={data.settings.compactMode} onChange={(event) => updateSettings({ compactMode: event.target.checked })} /><span>Compact task rows</span></label><label className="check-field"><input type="checkbox" checked={data.settings.largeText} onChange={(event) => updateSettings({ largeText: event.target.checked })} /><span>Larger interface text</span></label></Card>
 
-        <Card className="settings-card"><div className="section-heading"><div><p className="eyebrow">YOUR DAILY WINDOW</p><h3>Productivity</h3></div></div><div className="form-grid"><label className="field-label">Day starts at<input type="time" value={data.settings.dayStart} onChange={(event) => updateSettings({ dayStart: event.target.value })} /></label><label className="field-label">Day ends at<input type="time" value={data.settings.dayEnd} onChange={(event) => updateSettings({ dayEnd: event.target.value })} /></label><label className="field-label">Focus minutes<input type="number" min={5} max={120} value={data.settings.focusDurationMinutes} onChange={(event) => updateSettings({ focusDurationMinutes: Number(event.target.value) || 25 })} /></label><label className="field-label">Break minutes<input type="number" min={1} max={60} value={data.settings.focusBreakMinutes} onChange={(event) => updateSettings({ focusBreakMinutes: Number(event.target.value) || 5 })} /></label></div><div className="setting-footer"><Link className="settings-link" to="/categories"><SmartIcon name="category" />Manage categories and projects <SmartIcon name="chevron-right" size={16} /></Link><div className="settings-module-links"><Link to="/habits">Habits</Link><Link to="/routines">Routines</Link><Link to="/reminders">Reminders</Link><Link to="/alarms">Alarms</Link></div></div></Card>
+        <Card className="settings-card">
+          <div className="section-heading"><div><p className="eyebrow">YOUR DAILY WINDOW</p><h3>Productivity</h3></div></div>
+          <div className="form-grid">
+            <label className="field-label">Day starts at<input type="time" value={data.settings.dayStart} onChange={(event) => { if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(event.target.value)) updateSettings({ dayStart: event.target.value }); }} /></label>
+            <label className="field-label">Day ends at<input type="time" value={data.settings.dayEnd} onChange={(event) => { if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(event.target.value)) updateSettings({ dayEnd: event.target.value }); }} /></label>
+            <label className="field-label">Focus minutes<input key={data.settings.focusDurationMinutes} type="number" min={5} max={120} defaultValue={data.settings.focusDurationMinutes} onBlur={(event) => saveMinutes(event.currentTarget.value, 5, 120, data.settings.focusDurationMinutes, "focusDurationMinutes", event.currentTarget)} /></label>
+            <label className="field-label">Break minutes<input key={data.settings.focusBreakMinutes} type="number" min={1} max={60} defaultValue={data.settings.focusBreakMinutes} onBlur={(event) => saveMinutes(event.currentTarget.value, 1, 60, data.settings.focusBreakMinutes, "focusBreakMinutes", event.currentTarget)} /></label>
+          </div>
+          <div className="setting-footer">
+            <Link className="settings-link" to="/categories"><SmartIcon name="category" />Manage categories and projects <SmartIcon name="chevron-right" size={16} /></Link>
+            <div className="settings-module-links"><Link to="/habits">Habits</Link><Link to="/routines">Routines</Link><Link to="/reminders">Reminders</Link><Link to="/alarms">Alarms</Link></div>
+          </div>
+        </Card>
 
-        <Card className="settings-card"><div className="section-heading"><div><p className="eyebrow">STAY IN THE LOOP</p><h3>Notifications</h3></div><span className={`permission-badge ${data.settings.notificationsEnabled ? "enabled" : ""}`}>{data.settings.notificationsEnabled ? "Enabled" : "Off"}</span></div><p className="muted">Browser notifications work on this device while the app is open. Your browser may limit alarms when the app is closed.</p><button type="button" className="button button-secondary" onClick={() => void requestNotifications()}><SmartIcon name="bell" />{data.settings.notificationsEnabled ? "Check permission" : "Enable notifications"}</button></Card>
+        <Card className="settings-card"><div className="section-heading"><div><p className="eyebrow">STAY IN THE LOOP</p><h3>Notifications</h3></div><span className={`permission-badge ${browserNotificationsActive ? "enabled" : ""}`}>{browserNotificationsActive ? "Enabled" : browserPermission === "denied" ? "Permission blocked" : "Off"}</span></div><p className="muted">Smart Day never asks for browser permission on launch. Enable optional browser alerts here; in-app alerts work while the app is open. Background delivery depends on your device and browser.</p><button type="button" className="button button-secondary" onClick={toggleNotifications}><SmartIcon name="bell" />{browserNotificationsActive ? "Disable browser notifications" : "Enable browser notifications"}</button>{notificationMessage && <p className="settings-message" role="status">{notificationMessage}</p>}</Card>
 
         <Card className="settings-card"><div className="section-heading"><div><p className="eyebrow">YOUR DEVICE, YOUR DATA</p><h3>Backup & data</h3></div></div><p className="muted">Export a JSON backup to move your Smart Day data. Imports replace the saved data in this browser.</p><div className="settings-actions"><button type="button" className="button button-secondary" onClick={exportBackup}><SmartIcon name="download" />Export backup</button><button type="button" className="button button-secondary" onClick={() => fileInput.current?.click()}><SmartIcon name="folder" />Import backup</button><input ref={fileInput} className="visually-hidden" type="file" accept="application/json,.json" onChange={(event) => void importBackup(event.target.files?.[0])} /><button type="button" className="button button-quiet" onClick={clearCompleted}>Clear completed ({data.tasks.filter((task) => task.isCompleted).length})</button></div><div className="settings-actions"><InstallButton /><button type="button" className="button button-danger" onClick={deleteAll}><SmartIcon name="trash" />Delete all local data</button></div>{message && <p className="settings-message" role="status">{message}</p>}<p className="privacy-note"><SmartIcon name="user" size={16} />Smart Day stores your tasks, profile, and settings in browser local storage. No account or cloud sync is used.</p></Card>
       </div>
+      {notificationDialog && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setNotificationDialog(false); }}><section className="dialog-card notification-dialog" role="dialog" aria-modal="true" aria-labelledby="notification-dialog-title"><div className="dialog-heading"><div><p className="eyebrow">OPTIONAL BROWSER ALERTS</p><h2 id="notification-dialog-title">Stay in the loop?</h2></div><button type="button" className="icon-button" aria-label="Close" onClick={() => setNotificationDialog(false)}><SmartIcon name="close" /></button></div><p className="muted">Smart Day will ask your browser for notification permission only after you continue. You can still use in-app alerts if you choose not now.</p><div className="dialog-actions"><button type="button" className="button button-quiet" onClick={() => setNotificationDialog(false)}>Not now</button><button type="button" className="button button-primary" onClick={() => { setNotificationDialog(false); void requestNotifications(); }}>Continue</button></div></section></div>}
     </>
   );
 }

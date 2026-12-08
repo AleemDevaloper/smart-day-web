@@ -1,32 +1,18 @@
-# React + TypeScript + Vite
+# Smart Day Web
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Smart Day is a responsive, installable task and routine planner built with React, TypeScript, and Vite.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Run `npm run build` for a production build and `npm run lint` for lint checks.
+
+## Local accounts and data
+
+The first visit offers local account creation or login. Credentials, tasks, settings, and other app data stay in this browser's local storage. There is no server authentication, cross-device sync, or cloud backup. Anyone with access to the browser profile can access its local data.
+
+Onboarding has three skippable pages. Browser notification permission is requested only after the user chooses to enable alerts. In-app alarms work while Smart Day is open; delivery while it is closed depends on the browser and device.

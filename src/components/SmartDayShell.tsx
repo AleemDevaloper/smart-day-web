@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import InstallButton from "./InstallButton";
 import { SmartIcon, type SmartIconName } from "./SmartIcon";
-import { registerServiceWorker } from "../lib/notify";
+import { registerServiceWorker, showSystemNotification } from "../lib/notify";
+import { getLocalAccount } from "../lib/account";
+import { smartDayAlarmSound } from "../lib/sound";
 import {
   type Alarm,
   type Habit,
@@ -59,26 +61,33 @@ function scheduledNow(time: string, leadMinutes = 0) {
   const now = new Date();
   const currentMinute = now.getHours() * 60 + now.getMinutes();
   const targetMinute = hours * 60 + minutes - leadMinutes;
-  return currentMinute >= targetMinute && currentMinute < targetMinute + 1;
+  return currentMinute >= targetMinute && currentMinute <= targetMinute + 2;
 }
+
+type DueAlert = { id: string; title: string; body: string; rings?: boolean };
 
 export default function SmartDayShell() {
   const { data, setData, storageError } = useSmartDay();
   const location = useLocation();
   const navigate = useNavigate();
+  const [account] = useState(getLocalAccount);
   const [modal, setModal] = useState<ModalState>(null);
   const [quickOpen, setQuickOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const [ringing, setRinging] = useState<DueAlert | null>(null);
+  const ringingRef = useRef<DueAlert | null>(null);
+  const ringQueue = useRef<DueAlert[]>([]);
   const [systemDark, setSystemDark] = useState(() => window.matchMedia("(prefers-color-scheme: dark)").matches);
   const [now, setNow] = useState(() => new Date());
   const settings = data.settings;
   const dark = settings.theme === "dark" || (settings.theme === "system" && systemDark);
   const title = pageTitles[location.pathname] ?? "Smart Day";
-  const firstName = settings.userProfile?.name.trim().split(/\s+/)[0] ?? "";
-  const selectedTab = location.pathname === "/calendar" ? "calendar" : location.pathname === "/stats" ? "stats" : location.pathname === "/settings" ? "settings" : "home";
+  const displayName = settings.userProfile?.name || account?.name || "";
+  const firstName = displayName.trim().split(/\s+/)[0] ?? "";
+  const selectedTab = location.pathname === "/" ? "home" : location.pathname === "/calendar" ? "calendar" : location.pathname === "/stats" ? "stats" : location.pathname === "/settings" || location.pathname === "/categories" ? "settings" : "";
 
   useEffect(() => {
-    void registerServiceWorker();
+    if (import.meta.env.PROD) void registerServiceWorker();
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const update = () => setSystemDark(media.matches);
     media.addEventListener("change", update);
@@ -90,14 +99,16 @@ export default function SmartDayShell() {
     return () => window.clearInterval(timer);
   }, []);
 
+  useEffect(() => () => smartDayAlarmSound.stop(), []);
+
   useEffect(() => {
-    if (!settings.notificationsEnabled || !("Notification" in window) || Notification.permission !== "granted") return;
     const poll = () => {
       const today = dateKey();
-      const due: { id: string; title: string; body: string }[] = [];
+      const due: DueAlert[] = [];
       for (const task of data.tasks) {
-        if (task.isCompleted || !task.reminderEnabled || task.scheduledDate !== today || !scheduledNow(task.startTime, 15)) continue;
-        due.push({ id: `task:${task.id}:${today}`, title: task.title, body: "Your task is coming up." });
+        if (task.isCompleted || !task.reminderEnabled || task.scheduledDate !== today) continue;
+        if (scheduledNow(task.startTime, 15)) due.push({ id: `task:${task.id}:pre:${today}`, title: task.title, body: "Your task starts in 15 minutes." });
+        if (scheduledNow(task.startTime)) due.push({ id: `task:${task.id}:start:${today}`, title: task.title, body: "It is time to start your task.", rings: true });
       }
       for (const reminder of data.reminders) {
         if (reminder.isCompleted || reminder.scheduledDate !== today || !scheduledNow(reminder.time)) continue;
@@ -109,13 +120,23 @@ export default function SmartDayShell() {
       }
       const fresh = due.filter((item) => !data.handledAlerts.includes(item.id));
       if (!fresh.length) return;
-      for (const item of fresh) {
-        try {
-          new Notification(item.title, { body: item.body, tag: item.id, requireInteraction: true });
-        } catch (reason) {
-          console.error("Could not display a browser notification.", reason);
-          setNotice("A notification was due, but this browser could not display it.");
+      const systemNotificationsAllowed = settings.notificationsEnabled && "Notification" in window && Notification.permission === "granted";
+      const ringingAlerts = fresh.filter((item) => item.rings);
+      if (ringingAlerts.length) {
+        ringQueue.current.push(...ringingAlerts);
+        if (!ringingRef.current) {
+          const next = ringQueue.current.shift() ?? null;
+          ringingRef.current = next;
+          setRinging(next);
+          if (next) smartDayAlarmSound.start();
         }
+      }
+      if (systemNotificationsAllowed) {
+        for (const item of fresh) void showSystemNotification(item);
+      }
+      const inAppAlert = fresh.find((item) => !item.rings);
+      if (!systemNotificationsAllowed && inAppAlert) {
+        setNotice(fresh.filter((item) => !item.rings).length === 1 ? `${inAppAlert.title}: ${inAppAlert.body}` : `${fresh.filter((item) => !item.rings).length} reminders are due.`);
       }
       setData((current) => ({ ...current, handledAlerts: [...current.handledAlerts, ...fresh.map((item) => item.id)].slice(-500) }));
     };
@@ -148,11 +169,19 @@ export default function SmartDayShell() {
     setModal({ kind });
   };
 
+  const dismissAlarm = () => {
+    smartDayAlarmSound.stop();
+    const next = ringQueue.current.shift() ?? null;
+    ringingRef.current = next;
+    setRinging(next);
+    if (next) smartDayAlarmSound.start();
+  };
+
   return (
-    <div className={`app-shell ${dark ? "theme-dark" : "theme-light"} style-${themeStyle}`} style={shellStyle}>
+    <div className={`app-shell ${dark ? "theme-dark" : "theme-light"} style-${themeStyle}${settings.compactMode ? " compact-mode" : ""}${settings.largeText ? " large-text" : ""}`} style={shellStyle} onPointerDownCapture={() => smartDayAlarmSound.unlock()}>
       <aside className="sidebar">
         <NavLink to="/" className="brand-lockup" aria-label="Smart Day home">
-          <span className="brand-mark"><SmartIcon name="check" size={20} /></span>
+          <span className="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4.5 12.5 5 4.5L20 6.5" /></svg></span>
           <span><strong>Smart Day</strong><small>Own your day</small></span>
         </NavLink>
         <nav className="sidebar-nav" aria-label="Main navigation">
@@ -180,8 +209,8 @@ export default function SmartDayShell() {
             </button>
             <InstallButton />
             <button type="button" className="profile-chip" onClick={() => navigate("/settings")} aria-label="Open profile and settings">
-              <span className="avatar">{(settings.userProfile?.name.trim()[0] || "S").toUpperCase()}</span>
-              <span className="profile-name">{settings.userProfile?.name || "Profile"}</span>
+              <span className="avatar">{(displayName.trim()[0] || "S").toUpperCase()}</span>
+              <span className="profile-name">{displayName || "Profile"}</span>
             </button>
           </div>
         </header>
@@ -193,16 +222,16 @@ export default function SmartDayShell() {
       <nav className="mobile-tabs" aria-label="Main navigation">
         <MobileLink to="/" label="Home" icon="home" active={selectedTab === "home"} />
         <MobileLink to="/calendar" label="Calendar" icon="calendar" active={selectedTab === "calendar"} />
-        <MobileLink to="/stats" label="Stats" icon="stats" active={selectedTab === "stats"} />
-        <button type="button" className={`mobile-tab mobile-add ${quickOpen ? "active" : ""}`} onClick={() => setQuickOpen((open) => !open)} aria-label="Quick actions">
+        <button type="button" className={`mobile-tab mobile-add ${quickOpen ? "active" : ""}`} onClick={() => setQuickOpen((open) => !open)} aria-label="Quick actions" aria-expanded={quickOpen} aria-controls="mobile-quick-actions">
           <SmartIcon name={quickOpen ? "close" : "plus"} size={24} />
         </button>
+        <MobileLink to="/stats" label="Stats" icon="stats" active={selectedTab === "stats"} />
         <MobileLink to="/settings" label="Settings" icon="settings" active={selectedTab === "settings"} />
       </nav>
 
       {quickOpen && (
         <div className="quick-layer" role="presentation" onClick={() => setQuickOpen(false)}>
-          <div className="quick-sheet" role="dialog" aria-modal="true" aria-label="Quick actions" onClick={(event) => event.stopPropagation()}>
+          <div id="mobile-quick-actions" className="quick-sheet" role="dialog" aria-modal="true" aria-label="Quick actions" onClick={(event) => event.stopPropagation()}>
             <div className="quick-handle" />
             <div className="quick-heading"><h2>Quick actions</h2><p>Choose what you want to add.</p></div>
             <div className="quick-grid">
@@ -218,7 +247,8 @@ export default function SmartDayShell() {
       )}
 
       {modal && <QuickCreateModal modal={modal} close={() => setModal(null)} />}
-      {notice && <div className="toast" role="status">{notice}</div>}
+      {notice && <div className="toast" role="status"><span>{notice}</span><button type="button" aria-label="Dismiss notification" onClick={() => setNotice("")}><SmartIcon name="close" size={16} /></button></div>}
+      {ringing && <div className="modal-backdrop alarm-backdrop"><section className="dialog-card alarm-dialog" role="dialog" aria-modal="true" aria-labelledby="alarm-title"><span className="alarm-dialog-icon"><SmartIcon name="alarm" size={25} /></span><p className="eyebrow">SMART DAY ALARM</p><h2 id="alarm-title">{ringing.title}</h2><p>{ringing.body}</p><button type="button" className="button button-primary" onClick={dismissAlarm}>Dismiss alarm</button></section></div>}
     </div>
   );
 }
@@ -253,7 +283,7 @@ function QuickCreateModal({ modal, close }: { modal: Exclude<ModalState, null>; 
   const [priority, setPriority] = useState<Task["priority"]>(editing?.priority ?? "medium");
   const [categoryId, setCategoryId] = useState(editing?.categoryId ?? "");
   const [projectId, setProjectId] = useState(editing?.projectId ?? "");
-  const [reminderEnabled, setReminderEnabled] = useState(editing?.reminderEnabled ?? false);
+  const [reminderEnabled, setReminderEnabled] = useState(editing?.reminderEnabled ?? true);
   const [duration, setDuration] = useState(editing?.durationMinutes ?? 30);
   const [unit, setUnit] = useState("times");
   const [target, setTarget] = useState(1);
@@ -361,7 +391,7 @@ function QuickCreateModal({ modal, close }: { modal: Exclude<ModalState, null>; 
                 </select>
               </label>
             </div>
-            <label className="check-field"><input type="checkbox" checked={reminderEnabled} onChange={(event) => setReminderEnabled(event.target.checked)} /><span>Notify me 15 minutes before</span></label>
+            <label className="check-field"><input type="checkbox" checked={reminderEnabled} onChange={(event) => setReminderEnabled(event.target.checked)} /><span>Alarm me 15 minutes before and at start</span></label>
           </>}
           {modal.kind === "habit" && <div className="form-grid">
             <label className="field-label">Daily target<input type="number" min={1} max={100} value={target} onChange={(event) => setTarget(Number(event.target.value))} /></label>

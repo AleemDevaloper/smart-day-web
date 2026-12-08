@@ -1,12 +1,15 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { createLocalAccount, hasLocalSession, loginLocalAccount } from "../lib/account";
+import { createLocalAccount, getLocalAccount, hasLocalSession, loginLocalAccount } from "../lib/account";
 import { markIntroSeen } from "../lib/storage";
-import { MainHeading } from "../components/ui";
+import { smartDayAlarmSound } from "../lib/sound";
+import { useSmartDay } from "../lib/useSmartDay";
 
 export default function Account({ mode }: { mode: "login" | "signup" }) {
   const isSignup = mode === "signup";
   const navigate = useNavigate();
+  const { setData } = useSmartDay();
+  const existingAccount = getLocalAccount();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -15,6 +18,7 @@ export default function Account({ mode }: { mode: "login" | "signup" }) {
   const [busy, setBusy] = useState(false);
 
   if (hasLocalSession()) return <Navigate to="/" replace />;
+  if (isSignup && existingAccount) return <Navigate to="/login" replace />;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -33,10 +37,21 @@ export default function Account({ mode }: { mode: "login" | "signup" }) {
       return;
     }
 
+    smartDayAlarmSound.unlock();
     setBusy(true);
     try {
-      if (isSignup) await createLocalAccount(name, email, password);
-      else await loginLocalAccount(email, password);
+      if (isSignup) {
+        await createLocalAccount(name, email, password);
+        setData((current) => ({
+          ...current,
+          settings: {
+            ...current.settings,
+            userProfile: { name: name.trim(), email: email.trim().toLowerCase(), bio: current.settings.userProfile?.bio ?? "" },
+          },
+        }));
+      } else {
+        await loginLocalAccount(email, password);
+      }
       markIntroSeen();
       navigate("/", { replace: true });
     } catch (reason) {
@@ -47,17 +62,21 @@ export default function Account({ mode }: { mode: "login" | "signup" }) {
   };
 
   return (
-    <div className="phone account-phone">
-      <main className="screen account-screen">
-        <MainHeading heading={isSignup ? "Create your profile" : "Welcome back"} />
-        <section className="account-card">
-          <p className="account-kicker">SMART DAY · THIS DEVICE ONLY</p>
-          <h2>{isSignup ? "Start a fresh day." : "Pick up where you left off."}</h2>
+    <main className="auth-page">
+      <section className="auth-card" aria-labelledby="account-title">
+          <div className="auth-brand">
+            <span className="auth-brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="m4.5 12.5 5 4.5L20 6.5" /></svg>
+            </span>
+            <span><strong>Smart Day</strong><small>Own your day</small></span>
+          </div>
+          <p className="auth-eyebrow">SMART DAY · THIS DEVICE ONLY</p>
+          <h1 id="account-title">{isSignup ? "Start a fresh day." : "Pick up where you left off."}</h1>
           <p className="muted">
-            Your account and tasks stay in this browser. This local profile does not sync to other devices and is not
-            server-backed.
+            Your account and tasks stay in this browser. It does not sync to other devices or use a server. Anyone with
+            access to this browser profile can access its local data.
           </p>
-          <form className="form account-form" onSubmit={(event) => void submit(event)}>
+          <form className="auth-form" onSubmit={(event) => void submit(event)}>
             {isSignup && (
               <label>
                 Name
@@ -98,17 +117,21 @@ export default function Account({ mode }: { mode: "login" | "signup" }) {
                 />
               </label>
             )}
-            {error && <p className="error" role="alert">{error}</p>}
-            <button type="submit" className="solid wide" disabled={busy}>
+            {error && <p className="auth-error" role="alert">{error}</p>}
+            <button type="submit" className="button button-primary" disabled={busy}>
               {busy ? "Please wait…" : isSignup ? "Create local account" : "Log in"}
             </button>
           </form>
-          <p className="account-switch">
-            {isSignup ? "Already set up here?" : "New to Smart Day on this device?"}{" "}
-            <Link to={isSignup ? "/login" : "/signup"}>{isSignup ? "Log in" : "Create profile"}</Link>
+          <p className="auth-switch">
+            {isSignup ? (
+              <>Already set up here? <Link to="/login">Log in</Link></>
+            ) : existingAccount ? (
+              "Your local account is ready on this device. Password recovery is not available for local-only accounts."
+            ) : (
+              <>New to Smart Day on this device? <Link to="/signup">Create account</Link></>
+            )}
           </p>
-        </section>
-      </main>
-    </div>
+      </section>
+    </main>
   );
 }

@@ -56,3 +56,5 @@ export class AlarmSound {
     });
   }
 }
+
+export const smartDayAlarmSound = new AlarmSound();

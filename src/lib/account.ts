@@ -106,3 +106,8 @@ export async function loginLocalAccount(email: string, password: string): Promis
 export function logoutLocalAccount(): void {
   localStorage.removeItem(SESSION_KEY);
 }
+
+export function deleteLocalAccount(): void {
+  localStorage.removeItem(SESSION_KEY);
+  localStorage.removeItem(ACCOUNT_KEY);
+}

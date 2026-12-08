@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { DataContext } from "./smartdayContext";
+import { defaultSettings, normalizeSettings } from "./smartdayUtils";
 
 const STORAGE_KEY = "smartday-v2-web";
 
@@ -108,19 +109,7 @@ export interface AppData {
 }
 
 const defaultData: AppData = {
-  settings: {
-    theme: "dark",
-    themeStyle: "glass",
-    accentColor: "#0AF272",
-    notificationsEnabled: false,
-    dayStart: "05:00",
-    dayEnd: "23:59",
-    focusDurationMinutes: 25,
-    focusBreakMinutes: 5,
-    compactMode: false,
-    largeText: false,
-    userProfile: null,
-  },
+  settings: defaultSettings,
   tasks: [],
   habits: [],
   routines: [],
@@ -146,12 +135,11 @@ function readStoredData(): { data: AppData; error: string } {
     if (!raw) return { data: defaultData, error: "" };
     const value: unknown = JSON.parse(raw);
     if (!isRecord(value)) throw new Error("Saved data has an invalid format.");
-    const settings = isRecord(value.settings) ? value.settings : {};
     return {
       data: {
         ...defaultData,
         ...value,
-        settings: { ...defaultData.settings, ...settings },
+        settings: normalizeSettings(value.settings),
         tasks: Array.isArray(value.tasks) ? value.tasks as Task[] : [],
         habits: Array.isArray(value.habits) ? value.habits as Habit[] : [],
         routines: Array.isArray(value.routines) ? value.routines as Routine[] : [],
@@ -193,15 +181,20 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== STORAGE_KEY || event.newValue === null) return;
+      if (event.key !== STORAGE_KEY) return;
+      if (event.newValue === null) {
+        dataRef.current = defaultData;
+        setDataState(defaultData);
+        setStorageError("");
+        return;
+      }
       try {
         const parsed: unknown = JSON.parse(event.newValue);
         if (!isRecord(parsed)) throw new Error("Saved data has an invalid format.");
-        const settings = isRecord(parsed.settings) ? parsed.settings : {};
         const next: AppData = {
           ...defaultData,
           ...parsed,
-          settings: { ...defaultData.settings, ...settings },
+          settings: normalizeSettings(parsed.settings),
           tasks: Array.isArray(parsed.tasks) ? parsed.tasks as Task[] : [],
           habits: Array.isArray(parsed.habits) ? parsed.habits as Habit[] : [],
           routines: Array.isArray(parsed.routines) ? parsed.routines as Routine[] : [],
