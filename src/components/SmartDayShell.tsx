@@ -106,16 +106,16 @@ export default function SmartDayShell() {
       const today = dateKey();
       const due: DueAlert[] = [];
       for (const task of data.tasks) {
-        if (task.isCompleted || !task.reminderEnabled || task.scheduledDate !== today) continue;
+        if (!settings.taskAlarmsEnabled || task.isCompleted || !task.reminderEnabled || task.scheduledDate !== today) continue;
         if (scheduledNow(task.startTime, 15)) due.push({ id: `task:${task.id}:pre:${today}`, title: task.title, body: "Your task starts in 15 minutes." });
         if (scheduledNow(task.startTime)) due.push({ id: `task:${task.id}:start:${today}`, title: task.title, body: "It is time to start your task.", rings: true });
       }
       for (const reminder of data.reminders) {
-        if (reminder.isCompleted || reminder.scheduledDate !== today || !scheduledNow(reminder.time)) continue;
+        if (!settings.reminderAlarmsEnabled || reminder.isCompleted || reminder.scheduledDate !== today || !scheduledNow(reminder.time)) continue;
         due.push({ id: `reminder:${reminder.id}:${today}`, title: reminder.title, body: reminder.notes || "Your reminder is due." });
       }
       for (const alarm of data.alarms) {
-        if (!alarm.enabled || !scheduledNow(alarm.time)) continue;
+        if (!settings.dailyAlarmsEnabled || !alarm.enabled || !scheduledNow(alarm.time)) continue;
         due.push({ id: `alarm:${alarm.id}:${today}`, title: alarm.label || "Smart Day alarm", body: `It's ${alarm.time}.` });
       }
       const fresh = due.filter((item) => !data.handledAlerts.includes(item.id));
@@ -128,11 +128,15 @@ export default function SmartDayShell() {
           const next = ringQueue.current.shift() ?? null;
           ringingRef.current = next;
           setRinging(next);
-          if (next) smartDayAlarmSound.start();
+          if (next) smartDayAlarmSound.start({
+            tone: settings.alarmSound,
+            soundEnabled: settings.alarmSoundEnabled,
+            vibrationEnabled: settings.alarmVibrationEnabled,
+          });
         }
       }
       if (systemNotificationsAllowed) {
-        for (const item of fresh) void showSystemNotification(item);
+        for (const item of fresh) void showSystemNotification(item, { vibrationEnabled: settings.alarmVibrationEnabled });
       }
       const inAppAlert = fresh.find((item) => !item.rings);
       if (!systemNotificationsAllowed && inAppAlert) {
@@ -143,7 +147,17 @@ export default function SmartDayShell() {
     poll();
     const timer = window.setInterval(poll, 15_000);
     return () => window.clearInterval(timer);
-  }, [data, setData, settings.notificationsEnabled]);
+  }, [
+    data,
+    setData,
+    settings.notificationsEnabled,
+    settings.taskAlarmsEnabled,
+    settings.reminderAlarmsEnabled,
+    settings.dailyAlarmsEnabled,
+    settings.alarmSound,
+    settings.alarmSoundEnabled,
+    settings.alarmVibrationEnabled,
+  ]);
 
   useEffect(() => {
     if (!notice) return;
@@ -174,7 +188,11 @@ export default function SmartDayShell() {
     const next = ringQueue.current.shift() ?? null;
     ringingRef.current = next;
     setRinging(next);
-    if (next) smartDayAlarmSound.start();
+    if (next) smartDayAlarmSound.start({
+      tone: settings.alarmSound,
+      soundEnabled: settings.alarmSoundEnabled,
+      vibrationEnabled: settings.alarmVibrationEnabled,
+    });
   };
 
   return (

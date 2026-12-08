@@ -12,6 +12,7 @@ import {
   type Task,
 } from "../lib/smartday";
 import { dateKey, displayTime, greetingForHour, habitStreak, makeId, normalizeSettings } from "../lib/smartdayUtils";
+import { smartDayAlarmSound } from "../lib/sound";
 import { useSmartDay } from "../lib/useSmartDay";
 import type { PageActions } from "../components/SmartDayShell";
 
@@ -657,6 +658,30 @@ export function SettingsPage() {
           <div className="setting-footer">
             <Link className="settings-link" to="/categories"><SmartIcon name="category" />Manage categories and projects <SmartIcon name="chevron-right" size={16} /></Link>
             <div className="settings-module-links"><Link to="/habits">Habits</Link><Link to="/routines">Routines</Link><Link to="/reminders">Reminders</Link><Link to="/alarms">Alarms</Link></div>
+          </div>
+        </Card>
+
+        <Card className="settings-card">
+          <div className="section-heading"><div><p className="eyebrow">ALARM CONTROLS</p><h3>Alerts & alarm sound</h3></div></div>
+          <p className="muted">Choose which scheduled alerts can ring. Task alarms can notify 15 minutes before and ring at start. In-app alarms require Smart Day to be open.</p>
+          <div className="alarm-toggle-list">
+            <label className="check-field"><input type="checkbox" checked={data.settings.taskAlarmsEnabled} onChange={(event) => updateSettings({ taskAlarmsEnabled: event.target.checked })} /><span>Task alarms and 15-minute reminders</span></label>
+            <label className="check-field"><input type="checkbox" checked={data.settings.reminderAlarmsEnabled} onChange={(event) => updateSettings({ reminderAlarmsEnabled: event.target.checked })} /><span>Scheduled reminders</span></label>
+            <label className="check-field"><input type="checkbox" checked={data.settings.dailyAlarmsEnabled} onChange={(event) => updateSettings({ dailyAlarmsEnabled: event.target.checked })} /><span>Daily alarms</span></label>
+          </div>
+          <div className="form-grid alarm-sound-grid">
+            <label className="field-label">Alarm sound
+              <select value={data.settings.alarmSound} onChange={(event) => updateSettings({ alarmSound: event.target.value as AppData["settings"]["alarmSound"] })}>
+                <option value="classic">Classic two-tone</option>
+                <option value="bell">Soft bell</option>
+                <option value="digital">Digital pulse</option>
+              </select>
+            </label>
+          </div>
+          <div className="settings-actions alarm-options">
+            <label className="check-field"><input type="checkbox" checked={data.settings.alarmSoundEnabled} onChange={(event) => updateSettings({ alarmSoundEnabled: event.target.checked })} /><span>Sound</span></label>
+            <label className="check-field"><input type="checkbox" checked={data.settings.alarmVibrationEnabled} onChange={(event) => updateSettings({ alarmVibrationEnabled: event.target.checked })} /><span>Vibration</span></label>
+            <button type="button" className="button button-secondary" onClick={() => { smartDayAlarmSound.unlock(); smartDayAlarmSound.preview(data.settings.alarmSound); }}><SmartIcon name="alarm" />Preview sound</button>
           </div>
         </Card>
 

@@ -32,7 +32,10 @@ export async function registerServiceWorker() {
   }
 }
 
-export async function showSystemNotification(alarm: Pick<ScheduledAlarm, "id" | "title" | "body">) {
+export async function showSystemNotification(
+  alarm: Pick<ScheduledAlarm, "id" | "title" | "body">,
+  preferences: { vibrationEnabled?: boolean } = {},
+) {
   if (!notificationsSupported() || Notification.permission !== "granted") return;
 
   const payload = {
@@ -42,7 +45,7 @@ export async function showSystemNotification(alarm: Pick<ScheduledAlarm, "id" | 
     badge: "/logo.png",
     renotify: true,
     requireInteraction: true,
-    vibrate: [400, 180, 400, 180, 700],
+    vibrate: preferences.vibrationEnabled === false ? [] : [400, 180, 400, 180, 700],
     data: { tag: alarm.id },
   };
 

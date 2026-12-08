@@ -86,6 +86,12 @@ export interface AppSettings {
   themeStyle: "glass" | "mixed" | "simple";
   accentColor: string;
   notificationsEnabled: boolean;
+  taskAlarmsEnabled: boolean;
+  reminderAlarmsEnabled: boolean;
+  dailyAlarmsEnabled: boolean;
+  alarmSound: "classic" | "bell" | "digital";
+  alarmSoundEnabled: boolean;
+  alarmVibrationEnabled: boolean;
   dayStart: string;
   dayEnd: string;
   focusDurationMinutes: number;
