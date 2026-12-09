@@ -87,6 +87,13 @@ function ProgressRing({ value, label, sublabel }: { value: number; label: string
   return <div className="progress-ring" style={{ background: `conic-gradient(var(--accent) ${progress * 360}deg, var(--track) 0deg)` }}><div className="progress-ring-inner"><strong>{label}</strong><span>{sublabel}</span></div></div>;
 }
 
+function formatDuration(minutes: number) {
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  if (!hours) return `${remainder}m`;
+  return remainder ? `${hours}h ${remainder}m` : `${hours}h`;
+}
+
 function TaskRow({ task, index, onEdit }: { task: Task; index?: number; onEdit: (id: string) => void }) {
   const { data, setData } = useSmartDay();
   const category = data.categories.find((item) => item.id === task.categoryId);
@@ -216,6 +223,39 @@ export function HomePage() {
   const levelProgress = (xp % 100) / 100;
   const nextTask = open.find((task) => !selectedIsToday || task.startTime >= currentTime);
   const firstName = data.settings.userProfile?.name.trim().split(/\s+/)[0];
+  const selectedReminders = data.reminders.filter((reminder) => reminder.scheduledDate === selectedDay && !reminder.isCompleted);
+  const timelineEvents = [
+    ...selectedTasks.map((task) => ({
+      id: `task-${task.id}`,
+      taskId: task.id,
+      time: task.startTime,
+      title: task.title,
+      kind: "task" as const,
+      detail: formatDuration(task.durationMinutes),
+      completed: task.isCompleted,
+    })),
+    ...selectedReminders.map((reminder) => ({
+      id: `reminder-${reminder.id}`,
+      time: reminder.time,
+      title: reminder.title,
+      kind: "reminder" as const,
+      detail: "Reminder",
+    })),
+    ...data.alarms.filter((alarm) => alarm.enabled).map((alarm) => ({
+      id: `alarm-${alarm.id}`,
+      time: alarm.time,
+      title: alarm.label,
+      kind: "alarm" as const,
+      detail: "Repeats daily",
+    })),
+  ].sort((a, b) => a.time.localeCompare(b.time));
+  const scheduledMinutes = selectedTasks.reduce((sum, task) => (
+    Number.isFinite(task.durationMinutes) && task.durationMinutes > 0
+      ? sum + Math.trunc(task.durationMinutes)
+      : sum
+  ), 0);
+  const capacityRatio = dayDuration ? scheduledMinutes / dayDuration : 0;
+  const capacityPercent = Math.round(capacityRatio * 100);
 
   return (
     <div className="home-page">
@@ -321,6 +361,44 @@ export function HomePage() {
           <span className="focus-session-duration"><SmartIcon name="clock" size={15} />{data.settings.focusDurationMinutes} min</span>
         </div>
         <Link className="button button-primary focus-session-start" to="/focus"><SmartIcon name="play" size={16} />Start Focus</Link>
+      </Card>
+
+      <Card className="dashboard-agenda">
+        <div className="dashboard-agenda-heading">
+          <div><p className="eyebrow">YOUR DAY, IN ORDER</p><h3>{selectedIsToday ? "Schedule & capacity" : `${selectedDateLabel} schedule`}</h3></div>
+          <Link className="text-link" to="/calendar">Calendar <SmartIcon name="chevron-right" size={15} /></Link>
+        </div>
+        <div className="capacity-summary">
+          <div className="capacity-label">
+            <span>Planned task time</span>
+            <strong>{formatDuration(scheduledMinutes)} <span>of {formatDuration(dayDuration)}</span></strong>
+          </div>
+          <div className={`capacity-track${capacityRatio > 1 ? " overbooked" : ""}`} role="progressbar" aria-label="Scheduled task capacity" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, capacityPercent)} aria-valuetext={`${formatDuration(scheduledMinutes)} planned in a ${formatDuration(dayDuration)} day`}>
+            <span style={{ width: `${Math.min(100, capacityPercent)}%` }} />
+          </div>
+          <span className={`capacity-note${capacityRatio > 1 ? " overbooked" : ""}`}>
+            {capacityRatio > 1 ? `${formatDuration(scheduledMinutes - dayDuration)} over your day capacity` : `${Math.max(0, 100 - capacityPercent)}% of your day remains unplanned`}
+          </span>
+        </div>
+        {timelineEvents.length ? (
+          <div className="dashboard-timeline">
+            {timelineEvents.slice(0, 6).map((event) => (
+              <div className={`timeline-event${event.kind === "task" && event.completed ? " completed" : ""}`} key={event.id}>
+                <time>{displayTime(event.time, timeFormat)}</time>
+                <span className={`timeline-marker ${event.kind}`}><SmartIcon name={event.kind === "task" ? "tasks" : event.kind} size={14} /></span>
+                <div className="timeline-event-copy">
+                  {event.kind === "task"
+                    ? <button type="button" onClick={() => actions.editTask(event.taskId)}>{event.title}</button>
+                    : <Link to={event.kind === "reminder" ? "/reminders" : "/alarms"}>{event.title}</Link>}
+                  <span>{event.detail}</span>
+                </div>
+              </div>
+            ))}
+            {timelineEvents.length > 6 && <Link className="timeline-more" to="/calendar">+ {timelineEvents.length - 6} more scheduled items</Link>}
+          </div>
+        ) : (
+          <div className="timeline-empty"><span>No tasks, reminders, or alarms are scheduled for this day.</span><button type="button" className="text-button" onClick={() => actions.openCreate("task", selectedDay)}><SmartIcon name="plus" size={15} />Add a task</button></div>
+        )}
       </Card>
 
       <section className="section-block">
