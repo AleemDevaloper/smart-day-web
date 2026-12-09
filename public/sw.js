@@ -1,4 +1,4 @@
-const CACHE_NAME = "smart-day-shell-v5";
+const CACHE_NAME = "smart-day-shell-v6";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -50,7 +50,10 @@ self.addEventListener("fetch", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const tag = event.notification.tag || "";
+  const tag = event.notification.data?.tag || event.notification.tag || "";
+  const target = new URL(event.notification.data?.url || "/", self.location.origin);
+  if (target.origin !== self.location.origin) target.href = self.location.origin + "/";
+  if (tag && target.pathname === "/") target.searchParams.set("alarm", tag);
   event.waitUntil(
     (async () => {
       const all = await self.clients.matchAll({
@@ -61,10 +64,40 @@ self.addEventListener("notificationclick", (event) => {
         client.postMessage({ type: "ALARM_OPEN", tag });
         if ("focus" in client) return client.focus();
       }
-      const url = new URL("/", self.location.origin);
-      if (tag) url.searchParams.set("alarm", tag);
-      return self.clients.openWindow(url.href);
+      return self.clients.openWindow(target.href);
     })(),
+  );
+});
+
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try {
+    const parsed = event.data?.json();
+    payload = parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    payload = { body: event.data?.text() ?? "" };
+  }
+
+  const title = typeof payload.title === "string" && payload.title.trim()
+    ? payload.title.slice(0, 120)
+    : "Smart Day alarm";
+  const body = typeof payload.body === "string" ? payload.body.slice(0, 240) : "";
+  const tag = typeof payload.tag === "string" ? payload.tag : "smartday-background-alarm";
+  const url = typeof payload.url === "string" ? payload.url : "/";
+  const target = new URL(url, self.location.origin);
+  const safeUrl = target.origin === self.location.origin ? target.href : self.location.origin + "/";
+
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      tag,
+      icon: "/logo.png",
+      badge: "/logo.png",
+      renotify: true,
+      requireInteraction: true,
+      vibrate: [400, 180, 400, 180, 700],
+      data: { tag, url: safeUrl },
+    }),
   );
 });
 

@@ -3,9 +3,16 @@
 use App\Http\Controllers\Api\AssistantController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\SmartDayDataController;
+use App\Http\Controllers\Api\WebPushController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
+    Route::get('/push/vapid-public-key', [WebPushController::class, 'publicKey']);
+    Route::middleware('throttle:30,1')->group(function () {
+        Route::post('/push/sync', [WebPushController::class, 'sync']);
+        Route::post('/push/unsubscribe', [WebPushController::class, 'unsubscribe']);
+    });
+
     Route::middleware('throttle:10,1')->group(function () {
         Route::post('/auth/register', [AuthController::class, 'register']);
         Route::post('/auth/login', [AuthController::class, 'login']);

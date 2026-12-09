@@ -14,6 +14,7 @@ import {
 import { dateKey, displayTime, greetingForHour, habitStreak, makeId, normalizeSettings } from "../lib/smartdayUtils";
 import { smartDayAlarmSound } from "../lib/sound";
 import { deleteCloudData, getCloudSession, revokeCloudSession } from "../lib/cloudApi";
+import { disableWebPush, enableWebPush } from "../lib/webPush";
 import type { CloudConflictChoice, StorageMode } from "../lib/smartdayContext";
 import { useSmartDay } from "../lib/useSmartDay";
 import { themePresets } from "../lib/themePresets";
@@ -836,7 +837,14 @@ export function SettingsPage() {
         return;
       }
       updateSettings({ notificationsEnabled: true });
-      setNotificationMessage("Browser notifications are enabled. You can turn them off here at any time.");
+      try {
+        const scheduled = await enableWebPush(data);
+        setNotificationMessage(`Browser notifications are enabled. ${scheduled} background alarm${scheduled === 1 ? "" : "s"} synced.`);
+      } catch (reason) {
+        console.error("Could not enable background alarm delivery.", reason);
+        const detail = reason instanceof Error ? reason.message : "The background push service could not be configured.";
+        setNotificationMessage(`Browser alerts are enabled while Smart Day is open, but background delivery is unavailable. ${detail}`);
+      }
     } catch (reason) {
       console.error("Could not request notification permission.", reason);
       setNotificationMessage("The browser could not enable notifications. In-app alerts remain available.");
@@ -934,7 +942,13 @@ export function SettingsPage() {
   const toggleNotifications = () => {
     if (browserNotificationsActive) {
       updateSettings({ notificationsEnabled: false });
-      setNotificationMessage("Browser notifications are disabled. In-app alerts will still appear while Smart Day is open.");
+      void disableWebPush().then(() => {
+        setNotificationMessage("Browser notifications are disabled. In-app alerts will still appear while Smart Day is open.");
+      }).catch((reason: unknown) => {
+        console.error("Could not disable background alarm delivery.", reason);
+        const detail = reason instanceof Error ? reason.message : "The browser subscription could not be removed.";
+        setNotificationMessage(`Browser alerts are disabled in Smart Day, but background delivery could not be fully disabled. ${detail}`);
+      });
       return;
     }
     if (!("Notification" in window)) {
@@ -1070,7 +1084,7 @@ export function SettingsPage() {
           </div>
         </Card>
 
-        <Card className="settings-card"><div className="section-heading"><div><p className="eyebrow">STAY IN THE LOOP</p><h3>Notifications</h3></div><span className={`permission-badge ${browserNotificationsActive ? "enabled" : ""}`}>{browserNotificationsActive ? "Enabled" : browserPermission === "denied" ? "Permission blocked" : "Off"}</span></div><p className="muted">Smart Day never asks for browser permission on launch. Enable optional browser alerts here; in-app alerts work while the app is open. Background delivery depends on your device and browser.</p><button type="button" className="button button-secondary" onClick={toggleNotifications}><SmartIcon name="bell" />{browserNotificationsActive ? "Disable browser notifications" : "Enable browser notifications"}</button>{notificationMessage && <p className="settings-message" role="status">{notificationMessage}</p>}</Card>
+        <Card className="settings-card"><div className="section-heading"><div><p className="eyebrow">STAY IN THE LOOP</p><h3>Notifications</h3></div><span className={`permission-badge ${browserNotificationsActive ? "enabled" : ""}`}>{browserNotificationsActive ? "Enabled" : browserPermission === "denied" ? "Permission blocked" : "Off"}</span></div><p className="muted">Smart Day never asks for browser permission on launch. Enable optional browser alerts here; in-app alerts work while the app is open. Background push requires a deployed HTTPS app, browser support, server VAPID keys, and the Laravel scheduler. To deliver them, alarm/reminder titles, scheduled times, and your browser push subscription are sent to our Laravel server, even when planner data uses local storage. Phone power-off and browser or OS restrictions can prevent delivery.</p><button type="button" className="button button-secondary" onClick={toggleNotifications}><SmartIcon name="bell" />{browserNotificationsActive ? "Disable browser notifications" : "Enable browser notifications"}</button>{notificationMessage && <p className="settings-message" role="status">{notificationMessage}</p>}</Card>
 
         <Card className="settings-card"><div className="section-heading"><div><p className="eyebrow">YOUR DEVICE, YOUR DATA</p><h3>Backup & data</h3></div></div><p className="muted">Export a JSON backup to move your Smart Day data. Imports replace the active copy in this browser or database account.</p><div className="settings-actions"><button type="button" className="button button-secondary" onClick={exportBackup}><SmartIcon name="download" />Export backup</button><button type="button" className="button button-secondary" onClick={() => fileInput.current?.click()}><SmartIcon name="folder" />Import backup</button><input ref={fileInput} className="visually-hidden" type="file" accept="application/json,.json" onChange={(event) => void importBackup(event.target.files?.[0])} /><button type="button" className="button button-quiet" onClick={clearCompleted}>Clear completed ({data.tasks.filter((task) => task.isCompleted).length})</button></div><div className="settings-actions"><InstallButton /><button type="button" className="button button-danger" onClick={() => void deleteAll()}><SmartIcon name="trash" />Delete all {storageMode === "database" ? "database" : "local"} data</button></div>{message && <p className="settings-message" role="status">{message}</p>}<p className="privacy-note"><SmartIcon name="user" size={16} />{storageMode === "database" ? "Your app data is saved on the Smart Day server for this account. Export a backup for an extra copy." : "Smart Day stores your tasks, profile, and settings in this browser. They do not sync until you choose database storage."}</p></Card>
       </div>

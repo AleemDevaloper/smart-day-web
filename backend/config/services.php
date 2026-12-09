@@ -40,4 +40,12 @@ return [
         'model' => env('OPENROUTER_MODEL', 'openai/gpt-oss-20b:free'),
     ],
 
+    'webpush' => [
+        'vapid' => [
+            'subject' => env('WEB_PUSH_VAPID_SUBJECT'),
+            'public_key' => env('WEB_PUSH_VAPID_PUBLIC_KEY'),
+            'private_key' => env('WEB_PUSH_VAPID_PRIVATE_KEY'),
+        ],
+    ],
+
 ];

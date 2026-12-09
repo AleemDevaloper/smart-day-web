@@ -123,6 +123,43 @@ export function deleteCloudData(token: string): Promise<{ message: string }> {
 
 export type AssistantMessage = { role: "user" | "assistant"; content: string };
 
+export type WebPushScheduleItem = {
+  id: string;
+  title: string;
+  body: string;
+  at: number;
+  repeatDaily?: boolean;
+  clock?: string;
+  timeZone?: string;
+};
+
+export type WebPushSubscription = {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+};
+
+export function getWebPushPublicKey(): Promise<{ publicKey: string }> {
+  return request("/push/vapid-public-key");
+}
+
+export function syncWebPushSchedule(
+  deviceToken: string,
+  subscription: WebPushSubscription,
+  schedule: WebPushScheduleItem[],
+): Promise<{ ok: boolean; scheduled: number; lastSyncedAt: string }> {
+  return request("/push/sync", {
+    method: "POST",
+    body: { deviceToken, subscription, schedule },
+  });
+}
+
+export function unsubscribeWebPushDevice(deviceToken: string): Promise<{ ok: boolean }> {
+  return request("/push/unsubscribe", {
+    method: "POST",
+    body: { deviceToken },
+  });
+}
+
 export function sendAssistantMessage(
   token: string,
   messages: AssistantMessage[],

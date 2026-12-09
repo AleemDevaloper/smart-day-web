@@ -4,8 +4,9 @@ import InstallButton from "./InstallButton";
 import { SmartIcon, type SmartIconName } from "./SmartIcon";
 import { registerServiceWorker, showSystemNotification } from "../lib/notify";
 import { getLocalAccount } from "../lib/account";
-import { getCloudSession } from "../lib/cloudApi";
+import { getCloudSession, syncWebPushSchedule } from "../lib/cloudApi";
 import { smartDayAlarmSound } from "../lib/sound";
+import { buildWebPushSchedule } from "../lib/webPush";
 import {
   type Alarm,
   type Habit,
@@ -67,7 +68,7 @@ function scheduledNow(time: string, leadMinutes = 0) {
   return currentMinute >= targetMinute && currentMinute <= targetMinute + 2;
 }
 
-type DueAlert = { id: string; title: string; body: string; rings?: boolean };
+type DueAlert = { id: string; title: string; body: string; rings?: boolean; notificationTag?: string };
 
 export default function SmartDayShell() {
   const { data, setData, storageError, storageMode, storageStatus } = useSmartDay();
@@ -80,6 +81,7 @@ export default function SmartDayShell() {
   const [ringing, setRinging] = useState<DueAlert | null>(null);
   const ringingRef = useRef<DueAlert | null>(null);
   const ringQueue = useRef<DueAlert[]>([]);
+  const lastPushSync = useRef("");
   const [systemDark, setSystemDark] = useState(() => window.matchMedia("(prefers-color-scheme: dark)").matches);
   const [now, setNow] = useState(() => new Date());
   const settings = data.settings;
@@ -119,7 +121,7 @@ export default function SmartDayShell() {
       }
       for (const alarm of data.alarms) {
         if (!settings.dailyAlarmsEnabled || !alarm.enabled || !scheduledNow(alarm.time)) continue;
-        due.push({ id: `alarm:${alarm.id}:${today}`, title: alarm.label || "Smart Day alarm", body: `It's ${displayTime(alarm.time, settings.timeFormat)}.` });
+        due.push({ id: `alarm:${alarm.id}:${today}`, notificationTag: `alarm:${alarm.id}`, title: alarm.label || "Smart Day alarm", body: `It's ${displayTime(alarm.time, settings.timeFormat)}.` });
       }
       const fresh = due.filter((item) => !data.handledAlerts.includes(item.id));
       if (!fresh.length) return;
@@ -139,7 +141,7 @@ export default function SmartDayShell() {
         }
       }
       if (systemNotificationsAllowed) {
-        for (const item of fresh) void showSystemNotification(item, { vibrationEnabled: settings.alarmVibrationEnabled });
+        for (const item of fresh) void showSystemNotification(item, { vibrationEnabled: settings.alarmVibrationEnabled, tag: item.notificationTag });
       }
       const inAppAlert = fresh.find((item) => !item.rings);
       if (!systemNotificationsAllowed && inAppAlert) {
@@ -168,6 +170,48 @@ export default function SmartDayShell() {
     const timer = window.setTimeout(() => setNotice(""), 3800);
     return () => window.clearTimeout(timer);
   }, [notice]);
+
+  useEffect(() => {
+    if (
+      !settings.notificationsEnabled ||
+      !("Notification" in window) ||
+      Notification.permission !== "granted" ||
+      !("serviceWorker" in navigator)
+    ) return;
+
+    let active = true;
+    const sync = async () => {
+      const registration = await navigator.serviceWorker.getRegistration();
+      const subscription = await registration?.pushManager.getSubscription();
+      if (!subscription) return;
+      const schedule = buildWebPushSchedule(data);
+      const signature = `${subscription.endpoint}:${JSON.stringify(schedule)}`;
+      if (lastPushSync.current === signature) return;
+
+      const deviceToken = localStorage.getItem("smartday-web-push-device");
+      if (!deviceToken) return;
+      const value = subscription.toJSON();
+      const p256dh = value.keys?.p256dh;
+      const auth = value.keys?.auth;
+      if (!value.endpoint || !p256dh || !auth) {
+        throw new Error("The browser returned an incomplete push subscription.");
+      }
+
+      await syncWebPushSchedule(deviceToken, {
+        endpoint: value.endpoint,
+        keys: { p256dh, auth },
+      }, schedule);
+      if (active) lastPushSync.current = signature;
+    };
+
+    void sync().catch((reason: unknown) => {
+      if (!active) return;
+      console.error("Could not sync background alarm schedules.", reason);
+      const detail = reason instanceof Error ? ` ${reason.message}` : "";
+      setNotice(`Background alarms could not be updated.${detail}`);
+    });
+    return () => { active = false; };
+  }, [data, settings.notificationsEnabled]);
 
   const actions: PageActions = useMemo(() => ({
     openCreate: (kind = "task", date) => setModal({ kind, date }),

@@ -34,19 +34,20 @@ export async function registerServiceWorker() {
 
 export async function showSystemNotification(
   alarm: Pick<ScheduledAlarm, "id" | "title" | "body">,
-  preferences: { vibrationEnabled?: boolean } = {},
+  preferences: { vibrationEnabled?: boolean; tag?: string } = {},
 ) {
   if (!notificationsSupported() || Notification.permission !== "granted") return;
 
+  const tag = preferences.tag ?? alarm.id;
   const payload = {
     body: alarm.body,
-    tag: alarm.id,
+    tag,
     icon: "/logo.png",
     badge: "/logo.png",
     renotify: true,
     requireInteraction: true,
     vibrate: preferences.vibrationEnabled === false ? [] : [400, 180, 400, 180, 700],
-    data: { tag: alarm.id },
+    data: { tag },
   };
 
   try {
@@ -60,7 +61,7 @@ export async function showSystemNotification(
   }
 
   try {
-    const fallback = new Notification(alarm.title, { body: alarm.body, tag: alarm.id, icon: "/logo.png" });
+    const fallback = new Notification(alarm.title, { body: alarm.body, tag, icon: "/logo.png" });
     fallback.onclick = () => {
       window.focus();
       fallback.close();
