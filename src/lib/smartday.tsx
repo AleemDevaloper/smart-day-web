@@ -254,6 +254,51 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     });
   }, [storageMode]);
 
+  const saveData = useCallback(async () => {
+    const current = dataRef.current;
+    if (storageMode === "local") {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
+        setStorageError("");
+      } catch (reason) {
+        console.error("Could not save Smart Day browser storage.", reason);
+        setStorageError("Changes could not be saved to this browser. Check available storage and privacy settings.");
+        throw reason;
+      }
+      return;
+    }
+
+    const session = getCloudSession();
+    if (!session) {
+      const error = new Error("Sign in to your database account to save changes.");
+      setStorageStatus("error");
+      setStorageError(error.message);
+      throw error;
+    }
+
+    const revision = ++cloudWriteRevision.current;
+    setStorageStatus("syncing");
+    const write = cloudWriteQueue.current
+      .catch(() => undefined)
+      .then(() => saveCloudData(session.token, current))
+      .then(() => {
+        if (revision === cloudWriteRevision.current) {
+          setStorageStatus("synced");
+          setStorageError("");
+        }
+      })
+      .catch((reason: unknown) => {
+        console.error("Could not save Smart Day data to the database.", reason);
+        if (revision === cloudWriteRevision.current) {
+          setStorageStatus("error");
+          setStorageError(reason instanceof Error ? reason.message : "Changes could not be saved to the database.");
+        }
+        throw reason;
+      });
+    cloudWriteQueue.current = write;
+    await write;
+  }, [storageMode]);
+
   const switchStorageMode = useCallback(async (
     mode: StorageMode,
     choice?: CloudConflictChoice,
@@ -382,6 +427,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     <DataContext.Provider value={{
       data,
       setData,
+      saveData,
       storageError,
       storageMode,
       storageStatus,

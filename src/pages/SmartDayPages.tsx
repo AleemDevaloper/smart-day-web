@@ -149,30 +149,51 @@ export function HomePage() {
   const { data, setData } = useSmartDay();
   const actions = useActions();
   const [now, setNow] = useState(() => new Date());
+  const [selectedDay, setSelectedDay] = useState(() => dateKey());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 30_000);
     return () => window.clearInterval(timer);
   }, []);
 
   const today = dateKey(now);
-  const todayTasks = data.tasks.filter((task) => task.scheduledDate === today);
-  const completed = todayTasks.filter((task) => task.isCompleted).length;
-  const open = todayTasks.filter((task) => !task.isCompleted);
-  const completeTasks = todayTasks.filter((task) => task.isCompleted);
+  const selectedIsToday = selectedDay === today;
+  const selectedDate = new Date(`${selectedDay}T12:00:00`);
+  const selectedDateLabel = selectedIsToday ? "Today" : selectedDate.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  const weekOffset = (now.getDay() + 6) % 7;
+  const weekDays = Array.from({ length: 7 }, (_, index) => {
+    const day = new Date(now);
+    day.setHours(12, 0, 0, 0);
+    day.setDate(day.getDate() - weekOffset + index);
+    const key = dateKey(day);
+    return {
+      key,
+      day: day.getDate(),
+      label: day.toLocaleDateString(undefined, { weekday: "short" }),
+      count: data.tasks.filter((task) => task.scheduledDate === key).length,
+    };
+  });
+  const selectedTasks = data.tasks.filter((task) => task.scheduledDate === selectedDay);
+  const completed = selectedTasks.filter((task) => task.isCompleted).length;
+  const open = selectedTasks.filter((task) => !task.isCompleted);
+  const completeTasks = selectedTasks.filter((task) => task.isCompleted);
   const timedTasks = open.filter((task) => task.startTime).sort((a, b) => a.startTime.localeCompare(b.startTime));
-  const nextTask = timedTasks.find((task) => task.startTime >= `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`) ?? timedTasks[0] ?? null;
-  const focusMinutes = data.focusSessions.filter((session) => dateKey(new Date(session.startedAt)) === today).reduce((sum, session) => sum + session.focusedMinutes, 0);
+  const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const nextTask = (selectedIsToday ? timedTasks.find((task) => task.startTime >= currentTime) : timedTasks[0]) ?? timedTasks[0] ?? null;
+  const focusMinutes = data.focusSessions.filter((session) => dateKey(new Date(session.startedAt)) === selectedDay).reduce((sum, session) => sum + session.focusedMinutes, 0);
   const maxStreak = Math.max(0, ...data.habits.map((habit) => habitStreak(habit.logs, habit.targetPerDay)));
   const [startHour, startMinute] = data.settings.dayStart.split(":").map(Number);
   const [endHour, endMinute] = data.settings.dayEnd.split(":").map(Number);
   const startOfDay = startHour * 60 + startMinute;
   const endOfDay = endHour * 60 + endMinute;
   const currentMinute = now.getHours() * 60 + now.getMinutes();
-  const dayProgress = Math.min(1, Math.max(0, (currentMinute - startOfDay) / Math.max(1, endOfDay - startOfDay)));
-  const minutesLeft = Math.max(0, endOfDay - currentMinute);
+  const dayProgress = selectedIsToday
+    ? Math.min(1, Math.max(0, (currentMinute - startOfDay) / Math.max(1, endOfDay - startOfDay)))
+    : selectedTasks.length ? completed / selectedTasks.length : 0;
+  const minutesLeft = selectedIsToday ? Math.max(0, endOfDay - currentMinute) : 0;
   const xp = data.tasks.filter((task) => task.isCompleted).length * 10 +
     data.habits.reduce((sum, habit) => sum + Object.keys(habit.logs).length * 5, 0) +
-    data.routines.reduce((sum, routine) => sum + routine.completedDates.length * 15, 0) + focusMinutes;
+    data.routines.reduce((sum, routine) => sum + routine.completedDates.length * 15, 0) +
+    data.focusSessions.reduce((sum, session) => sum + session.focusedMinutes, 0);
   const level = Math.floor(xp / 100) + 1;
   const levelProgress = (xp % 100) / 100;
 
@@ -181,6 +202,17 @@ export function HomePage() {
       <section className="home-welcome">
         <div><p className="eyebrow">{now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p><h2>{greetingForHour(now.getHours())}{data.settings.userProfile?.name ? `, ${data.settings.userProfile.name.split(/\s+/)[0]}` : ""}</h2><p className="page-description">A little progress adds up. Let’s make today count.</p></div>
         <Link className="clock-pill" to="/focus"><SmartIcon name="clock" size={16} />{now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</Link>
+      </section>
+
+      <section className="home-week-strip" aria-label="Select a day this week">
+        <div className="home-week-heading"><span className="eyebrow">{selectedIsToday ? "THIS WEEK" : selectedDateLabel}</span>{!selectedIsToday && <button type="button" onClick={() => setSelectedDay(today)}>Back to today</button>}</div>
+        <div className="home-week-days">
+          {weekDays.map((day) => (
+            <button type="button" key={day.key} className={`home-week-day${selectedDay === day.key ? " selected" : ""}`} aria-pressed={selectedDay === day.key} aria-label={`${day.label}, ${day.day}: ${day.count} tasks`} onClick={() => setSelectedDay(day.key)}>
+              <span>{day.label}</span><strong>{day.day}</strong><i className={day.count ? "has-tasks" : ""} />
+            </button>
+          ))}
+        </div>
       </section>
 
       <div className="home-stats">
@@ -202,9 +234,9 @@ export function HomePage() {
             backgroundImage: `linear-gradient(112deg, rgba(10, 16, 25, .92), rgba(13, 20, 32, .7)), url("${data.settings.dashboardBackground}")`,
           } : undefined}
         >
-          <div className="progress-card-head"><div><span className="eyebrow accent-text">{Math.round(dayProgress * 100)}% OF DAY</span><strong className="digital-time">{now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</strong><span className="muted">{Math.floor(minutesLeft / 60)}h {minutesLeft % 60}m remaining</span></div><ProgressRing value={dayProgress} label={`${Math.round(dayProgress * 100)}%`} sublabel="today" /></div>
-          <div className="task-progress"><div className="progress-label"><span>Tasks completed</span><strong>{completed}/{todayTasks.length}</strong></div><div className="progress-track"><span style={{ width: `${todayTasks.length ? completed / todayTasks.length * 100 : 0}%` }} /></div></div>
-          <div className="progress-foot"><span><strong>{completed}</strong> completed</span><span><strong>{open.length}</strong> remaining</span><span><strong>{displayTime(data.settings.dayEnd)}</strong> day ends</span></div>
+          <div className="progress-card-head"><div><span className="eyebrow accent-text">{selectedIsToday ? "YOUR DAY" : `${selectedDateLabel.toUpperCase()} · TASK PROGRESS`}</span><strong className="digital-time">{selectedIsToday ? now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : `${completed}/${selectedTasks.length}`}</strong><span className="muted">{selectedIsToday ? `${Math.floor(minutesLeft / 60)}h ${minutesLeft % 60}m remaining` : `${open.length} tasks remaining`}</span></div><ProgressRing value={dayProgress} label={`${Math.round(dayProgress * 100)}%`} sublabel={selectedIsToday ? "today" : "done"} /></div>
+          <div className="task-progress"><div className="progress-label"><span>Tasks completed</span><strong>{completed}/{selectedTasks.length}</strong></div><div className="progress-track"><span style={{ width: `${selectedTasks.length ? completed / selectedTasks.length * 100 : 0}%` }} /></div></div>
+          <div className="progress-foot"><span><strong>{completed}</strong> completed</span><span><strong>{open.length}</strong> remaining</span><span><strong>{selectedIsToday ? displayTime(data.settings.dayEnd) : selectedDateLabel}</strong>{selectedIsToday ? " day ends" : " selected"}</span></div>
         </Card>
 
         <Card className="level-card">
@@ -221,10 +253,10 @@ export function HomePage() {
       </div>
 
       <section className="section-block">
-        <div className="section-heading"><div><p className="eyebrow">STAY ON TRACK</p><h3>Today’s tasks <span className="count-badge">{open.length}</span></h3></div><Link className="text-link" to="/tasks">View all <SmartIcon name="chevron-right" size={15} /></Link></div>
+        <div className="section-heading"><div><p className="eyebrow">STAY ON TRACK</p><h3>{selectedIsToday ? "Today’s tasks" : `${selectedDateLabel} tasks`} <span className="count-badge">{open.length}</span></h3></div><Link className="text-link" to="/tasks">View all <SmartIcon name="chevron-right" size={15} /></Link></div>
         <Card className="task-card-list">
           {open.length ? open.slice(0, 5).map((task, index) => <TaskRow key={task.id} task={task} index={index} onEdit={actions.editTask} />) : <EmptyState title="You’re all caught up" text="Add a task to give your day a little direction." action={<button type="button" className="button button-secondary" onClick={() => actions.openCreate("task")}>Add your first task</button>} />}
-          {completeTasks.length > 0 && <div className="completed-summary"><SmartIcon name="check" size={16} />{completeTasks.length} completed today</div>}
+          {completeTasks.length > 0 && <div className="completed-summary"><SmartIcon name="check" size={16} />{completeTasks.length} completed {selectedIsToday ? "today" : selectedDateLabel}</div>}
         </Card>
       </section>
 
@@ -543,9 +575,12 @@ export function CategoriesPage() {
 }
 
 export function SettingsPage() {
-  const { data, setData, storageMode, storageStatus, switchStorageMode } = useSmartDay();
+  const { data, setData, saveData, storageMode, storageStatus, switchStorageMode } = useSmartDay();
   const navigate = useNavigate();
   const [message, setMessage] = useState("");
+  const [settingsSaveMessage, setSettingsSaveMessage] = useState("");
+  const [settingsSaveError, setSettingsSaveError] = useState(false);
+  const [settingsSaving, setSettingsSaving] = useState(false);
   const [notificationMessage, setNotificationMessage] = useState("");
   const [notificationDialog, setNotificationDialog] = useState(false);
   const [storageConflict, setStorageConflict] = useState(false);
@@ -559,6 +594,20 @@ export function SettingsPage() {
   const browserPermission = "Notification" in window ? Notification.permission : "unsupported";
   const browserNotificationsActive = data.settings.notificationsEnabled && browserPermission === "granted";
   const updateSettings = (partial: Partial<AppData["settings"]>) => setData((current) => ({ ...current, settings: { ...current.settings, ...partial } }));
+  const saveSettings = async () => {
+    setSettingsSaving(true);
+    setSettingsSaveMessage("");
+    setSettingsSaveError(false);
+    try {
+      await saveData();
+      setSettingsSaveMessage(storageMode === "database" ? "Settings synced to your account." : "Settings saved on this device.");
+    } catch (reason) {
+      setSettingsSaveError(true);
+      setSettingsSaveMessage(reason instanceof Error ? reason.message : "Settings could not be saved.");
+    } finally {
+      setSettingsSaving(false);
+    }
+  };
   const selectDashboardBackground = async (file?: File) => {
     if (!file) return;
     try {
@@ -754,7 +803,14 @@ export function SettingsPage() {
 
   return (
     <>
-      <PageIntro eyebrow="MAKE SMART DAY YOURS" title="Settings" description={storageMode === "database" ? "Personalize Smart Day and manage your account-backed data." : "Your data stays in this browser. Personalize the app and manage your local backup."} />
+      <PageIntro eyebrow="MAKE SMART DAY YOURS" title="Settings" description={storageMode === "database" ? "Personalize Smart Day and manage your account-backed data." : "Your data stays in this browser. Personalize the app and manage your local backup."} action={
+        <div className="settings-save-action">
+          {settingsSaveMessage && <span className={`settings-save-status${settingsSaveError ? " error" : ""}`} role={settingsSaveError ? "alert" : "status"}>{settingsSaveMessage}</span>}
+          <button type="button" className="button button-primary" onClick={() => void saveSettings()} disabled={settingsSaving}>
+            <SmartIcon name="check" size={16} />{settingsSaving ? "Saving…" : "Save settings"}
+          </button>
+        </div>
+      } />
       <div className="settings-layout">
         <Card className="settings-card"><div className="section-heading"><div><p className="eyebrow">YOUR DETAILS</p><h3>Profile</h3></div></div><div className="local-account-row"><div><span className="field-help">{cloudSession ? "Database account" : "Local account · this device"}</span><strong>{account?.name}</strong><span className="muted">{account?.email}</span></div><button type="button" className="button button-quiet" onClick={() => void signOut()}>Log out</button></div><form className="data-form" onSubmit={saveProfile}><label className="field-label">Name<input name="name" defaultValue={data.settings.userProfile?.name ?? account?.name ?? ""} placeholder="How should we greet you?" required maxLength={70} /></label><label className="field-label">Email <span className="field-help">Optional · stored with app data</span><input name="email" type="email" defaultValue={data.settings.userProfile?.email ?? account?.email ?? ""} placeholder="you@example.com" /></label><label className="field-label">About you<textarea name="bio" defaultValue={data.settings.userProfile?.bio ?? ""} rows={2} placeholder="A short note to yourself" maxLength={240} /></label><button type="submit" className="button button-primary">Save profile</button></form>{storageMessage && <p className="settings-message" role="status">{storageMessage}</p>}</Card>
 

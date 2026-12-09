@@ -8,6 +8,7 @@ export type CloudConflictChoice = "use-cloud" | "replace-cloud";
 export interface DataContextValue {
   data: AppData;
   setData: Dispatch<SetStateAction<AppData>>;
+  saveData: () => Promise<void>;
   storageError: string;
   storageMode: StorageMode;
   storageStatus: StorageStatus;
