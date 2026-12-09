@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { isIos, isStandalone } from "../lib/notify";
 
@@ -12,6 +12,7 @@ export default function InstallButton() {
   const [installed, setInstalled] = useState(isStandalone);
   const [showHelp, setShowHelp] = useState(false);
   const [error, setError] = useState("");
+  const closeButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const onPrompt = (event: Event) => {
@@ -31,13 +32,25 @@ export default function InstallButton() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!showHelp) return;
+    closeButton.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setShowHelp(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showHelp]);
+
   const install = async () => {
     if (!prompt) {
+      setError("");
       setShowHelp(true);
       return;
     }
 
     try {
+      setError("");
       await prompt.prompt();
       const choice = await prompt.userChoice;
       setPrompt(null);
@@ -58,35 +71,45 @@ export default function InstallButton() {
         <span>Install app</span>
       </button>
       {showHelp && (
-        <div className="dialog-layer" role="presentation" onClick={() => setShowHelp(false)}>
+        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setShowHelp(false);
+        }}>
           <section
-            className="dialog install-dialog"
+            className="dialog-card install-dialog"
             role="dialog"
             aria-modal="true"
             aria-labelledby="install-title"
-            onClick={(event) => event.stopPropagation()}
+            aria-describedby="install-instructions"
           >
-            <button type="button" className="dialog-close" aria-label="Close install instructions" onClick={() => setShowHelp(false)}>
-              ×
-            </button>
-            <p className="account-kicker">SMART DAY · INSTALL</p>
-            <h2 id="install-title">Add Smart Day to your device</h2>
-            {isIos() ? (
-              <ol>
-                <li>Open this page in Safari.</li>
-                <li>Tap the Share button.</li>
-                <li>Choose <strong>Add to Home Screen</strong>, then tap Add.</li>
-              </ol>
-            ) : (
-              <ol>
-                <li>Open your browser menu.</li>
-                <li>Choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
-                <li>Confirm the prompt to finish installing.</li>
-              </ol>
-            )}
-            <p className="muted">Installation is available over HTTPS (or localhost) in a supported browser.</p>
-            {error && <p className="error" role="alert">{error}</p>}
-            <button type="button" className="solid wide" onClick={() => setShowHelp(false)}>Got it</button>
+            <div className="dialog-heading">
+              <div>
+                <p className="eyebrow">SMART DAY · INSTALL</p>
+                <h2 id="install-title">Add Smart Day to your device</h2>
+              </div>
+              <button ref={closeButton} type="button" className="icon-button" aria-label="Close install instructions" onClick={() => setShowHelp(false)}>
+                <span aria-hidden="true">×</span>
+              </button>
+            </div>
+            <ol id="install-instructions" className="install-steps">
+              {isIos() ? (
+                <>
+                  <li>Open this page in Safari.</li>
+                  <li>Tap the Share button.</li>
+                  <li>Choose <strong>Add to Home Screen</strong>, then tap Add.</li>
+                </>
+              ) : (
+                <>
+                  <li>Open your browser menu.</li>
+                  <li>Choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
+                  <li>Confirm the prompt to finish installing.</li>
+                </>
+              )}
+            </ol>
+            <p className="muted">Installation is available over HTTPS or localhost in a supported browser.</p>
+            {error && <p className="form-error" role="alert">{error}</p>}
+            <div className="dialog-actions">
+              <button type="button" className="button button-primary" onClick={() => setShowHelp(false)}>Got it</button>
+            </div>
           </section>
         </div>
       )}

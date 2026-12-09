@@ -2208,6 +2208,20 @@ a {
   box-shadow: 0 25px 100px rgba(0, 0, 0, 0.46);
 }
 
+.install-dialog {
+  width: min(100%, 440px);
+}
+
+.install-steps {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding-left: 21px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
 .dialog-heading {
   display: flex;
   align-items: flex-start;

@@ -21,7 +21,7 @@ Alarm settings let you enable or disable task alarms, scheduled reminders, and d
 
 ## Run the Laravel API locally
 
-Requirements: PHP 8.3+ and Composer.
+Requirements: PHP 8.3+, Composer, and MySQL 8+.
 
 ```powershell
 cd backend
@@ -32,7 +32,13 @@ php artisan migrate
 php artisan serve --host 127.0.0.1 --port 8000
 ```
 
-Laravel defaults to SQLite locally; set `DB_CONNECTION`, `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` in `backend/.env` to use MySQL or PostgreSQL. Never commit `.env` files or production credentials.
+Create the database in MySQL, then set the local MySQL connection values in `backend/.env` before running migrations:
+
+```sql
+CREATE DATABASE smart_day CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+Tests use an in-memory SQLite database. Never commit `.env` files or production credentials.
 
 In the project root, configure the frontend API URL and start Vite:
 
@@ -48,10 +54,27 @@ The Laravel API allows the local Vite ports and the deployed Vercel origin by de
 
 Switching from local to database storage copies the local dataset to a new/empty cloud account. If the account already has data, Smart Day asks whether to use the database copy or replace it with this browser's copy; the local browser copy is retained. Switching back to local downloads the latest database copy before changing modes. If the API is unavailable, the app does not silently switch or overwrite data.
 
-## Deploying
+## Deploying to Laravel Cloud
 
-Vercel hosts the React/Vite frontend; it does not run this Laravel/PHP API. Deploy the `backend/` Laravel project separately, for example to **Laravel Cloud** (managed Laravel hosting) or a PHP server managed with **Laravel Forge**. A PHP-capable VPS or Laravel-compatible host is another option. Provision a managed MySQL or PostgreSQL database with the API host, enable HTTPS, and set production environment variables (`APP_KEY`, `APP_ENV=production`, `APP_DEBUG=false`, database credentials, `APP_URL`, and `CORS_ALLOWED_ORIGINS`). Point the web server at Laravel's `backend/public` directory, install Composer dependencies, and run migrations as part of deployment.
+The Laravel API is in `backend/` and is already pushed to the `main` branch of this repository. In [Laravel Cloud](https://cloud.laravel.com):
 
-On the Vercel project, set `VITE_API_BASE_URL=https://<your-api-domain>/api/v1` for the production environment and redeploy the frontend. The frontend calls the API directly; CORS must allow `https://smart-day-web.vercel.app` (and any custom domain). The API currently stores each user's complete Smart Day dataset as one JSON document, capped at 2 MB, in a database row. This is a straightforward first backend; separate relational tables can be introduced later if you need server-side search, reporting, or concurrent multi-device editing.
+1. Choose **New application**, connect GitHub, and select `AleemDevaloper/smart-day-web`.
+2. When Cloud detects the monorepo, select **`backend/`** as the Laravel application directory. This makes `backend/` the root for builds and runtime commands.
+3. Use a supported PHP runtime (the project requires PHP 8.3+). For this API-only Laravel app, set the build command to `composer install --no-dev --optimize-autoloader && php artisan optimize`; frontend assets are built separately by Vercel.
+4. Set the deploy command to `php artisan migrate --force`.
+5. From the environment infrastructure canvas, **Add database** → create or attach a **Laravel MySQL** database in the same region as the app, and attach it to the environment. Laravel Cloud injects `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD`; redeploy after attaching the database.
+6. Configure environment variables: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` (the Cloud domain), `CORS_ALLOWED_ORIGINS=https://smart-day-web.vercel.app`, and `SANCTUM_TOKEN_EXPIRATION=43200`. Set a valid `APP_KEY` (Laravel Cloud may generate one; otherwise generate with `php artisan key:generate --show`). Do not put database credentials in Git.
+7. Deploy, then confirm the Cloud environment is healthy at `/up`. Laravel Cloud enables push-to-deploy by default, so pushes to the configured Git branch deploy automatically.
+8. In Vercel project settings, set `VITE_API_BASE_URL=https://<your-laravel-cloud-domain>/api/v1` for Production and redeploy the frontend. Add your exact Vercel/custom domain to `CORS_ALLOWED_ORIGINS`; do not use `*`.
 
-See the [Laravel deployment guide](https://laravel.com/docs/13.x/deployment) for production server requirements and deployment recommendations.
+If configuring a direct SSL connection to MySQL, Laravel Cloud's MySQL guidance uses `MYSQL_ATTR_SSL_CA=/etc/ssl/certs/ca-certificates.crt`. The database attached to the environment must be the same Laravel MySQL resource that supplies Laravel's `DB_*` values.
+
+See the official [Laravel Cloud quickstart](https://cloud.laravel.com/docs/quickstart), [monorepo deployment guide](https://cloud.laravel.com/docs/monorepos), [Laravel PHP deployment guide](https://cloud.laravel.com/docs/deploy-guides/laravel), [Laravel MySQL docs](https://cloud.laravel.com/docs/resources/databases/laravel-mysql), and [push-to-deploy guide](https://cloud.laravel.com/docs/deployments).
+
+## Other deployment options
+
+Vercel hosts the React/Vite frontend; it does not run this Laravel/PHP API. Other choices include a PHP server managed with **Laravel Forge** or a PHP-capable VPS. Provision a managed MySQL database with the API host, enable HTTPS, configure production environment variables, and run migrations during deployment.
+
+The API currently stores each user's complete Smart Day dataset as one JSON document, capped at 2 MB, in a database row. This is a straightforward first backend; separate relational tables can be introduced later if you need server-side search, reporting, or concurrent multi-device editing.
+
+See [Laravel deployment documentation](https://laravel.com/docs/13.x/deployment) for production server requirements and deployment recommendations.
