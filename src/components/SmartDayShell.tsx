@@ -203,7 +203,7 @@ export default function SmartDayShell() {
   };
 
   return (
-    <div className={`app-shell ${dark ? "theme-dark" : "theme-light"}${settings.theme === "mixed" ? " theme-mixed" : ""} style-${themeStyle}${settings.compactMode ? " compact-mode" : ""}${settings.largeText ? " large-text" : ""}`} style={shellStyle} onPointerDownCapture={() => smartDayAlarmSound.unlock()}>
+    <div className={`app-shell ${dark ? "theme-dark" : "theme-light"}${settings.theme === "mixed" ? " theme-mixed" : ""} style-${themeStyle}${settings.compactMode ? " compact-mode" : ""}${settings.largeText ? " large-text" : ""}`} data-theme-preset={settings.themePreset} style={shellStyle} onPointerDownCapture={() => smartDayAlarmSound.unlock()}>
       <aside className="sidebar">
         <NavLink to="/" className="brand-lockup" aria-label="Smart Day home">
           <span className="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4.5 12.5 5 4.5L20 6.5" /></svg></span>
@@ -243,6 +243,12 @@ export default function SmartDayShell() {
         {storageError && <div className="storage-warning" role="alert">{storageError}</div>}
         <main className="page-scroll"><div className="page-content"><Outlet context={actions} /></div></main>
       </div>
+
+      {location.pathname !== "/assistant" && (
+        <button type="button" className="assistant-fab" onClick={() => navigate("/assistant")} aria-label="Open AI assistant" title="Open AI assistant">
+          <SmartIcon name="sparkles" size={21} />
+        </button>
+      )}
 
       <nav className="mobile-tabs" aria-label="Main navigation">
         <MobileLink to="/" label="Home" icon="home" active={selectedTab === "home"} />
