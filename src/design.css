@@ -67,6 +67,7 @@ a {
   --glass: rgba(255, 255, 255, 0.055);
   --glass-strong: rgba(255, 255, 255, 0.09);
   --shadow: 0 18px 55px rgba(0, 0, 0, 0.22);
+  --theme-hero: none;
   display: grid;
   min-height: 100vh;
   grid-template-columns: 252px minmax(0, 1fr);
@@ -114,9 +115,10 @@ a {
   --glass: rgba(32, 23, 41, 0.84);
   --glass-strong: rgba(42, 30, 54, 0.94);
   --shadow: 0 18px 55px rgba(8, 3, 14, 0.3);
+  --theme-hero: url("/themes/hero-sunset.jpg");
   background:
     radial-gradient(ellipse at 5% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 34rem),
-    radial-gradient(ellipse at 88% 16%, rgba(192, 132, 252, 0.08), transparent 30rem),
+    radial-gradient(ellipse at 88% 16%, rgba(252, 130, 107, 0.1), transparent 30rem),
     var(--bg);
 }
 
@@ -134,6 +136,7 @@ a {
   --glass: rgba(16, 37, 26, 0.86);
   --glass-strong: rgba(24, 51, 34, 0.95);
   --shadow: 0 18px 55px rgba(3, 15, 8, 0.32);
+  --theme-hero: url("/themes/hero-emerald-wave.jpg");
   background:
     radial-gradient(ellipse at 5% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 34rem),
     radial-gradient(ellipse at 88% 16%, rgba(10, 242, 114, 0.07), transparent 30rem),
@@ -154,6 +157,7 @@ a {
   --glass: rgba(255, 255, 255, 0.86);
   --glass-strong: rgba(248, 252, 249, 0.96);
   --shadow: 0 18px 55px rgba(38, 77, 54, 0.08);
+  --theme-hero: url("/themes/hero-garden-desk.jpg");
   background:
     radial-gradient(ellipse at 5% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 34rem),
     radial-gradient(ellipse at 88% 16%, rgba(86, 159, 119, 0.08), transparent 30rem),
@@ -174,6 +178,7 @@ a {
   --glass: rgba(255, 253, 250, 0.88);
   --glass-strong: rgba(251, 245, 240, 0.96);
   --shadow: 0 18px 55px rgba(87, 57, 40, 0.08);
+  --theme-hero: url("/themes/hero-study-lamp.jpg");
   background:
     radial-gradient(ellipse at 5% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 34rem),
     radial-gradient(ellipse at 88% 16%, rgba(222, 169, 135, 0.1), transparent 30rem),
@@ -181,22 +186,23 @@ a {
 }
 
 .app-shell[data-theme-preset="midnight-focus"] {
-  --bg: #0b111d;
-  --sidebar: #0e1624;
-  --surface: #141f30;
-  --surface-raised: #1b2a40;
-  --surface-soft: #253751;
-  --border: rgba(145, 178, 232, 0.14);
-  --text: #eef3fb;
-  --text-secondary: #b3c0d3;
-  --text-muted: #7f8ea5;
-  --track: rgba(145, 178, 232, 0.13);
-  --glass: rgba(20, 31, 48, 0.86);
-  --glass-strong: rgba(27, 42, 64, 0.95);
-  --shadow: 0 18px 55px rgba(3, 8, 17, 0.32);
+  --bg: #100e1a;
+  --sidebar: #151321;
+  --surface: #1d1a2b;
+  --surface-raised: #28243a;
+  --surface-soft: #38314f;
+  --border: rgba(181, 163, 232, 0.15);
+  --text: #f2effa;
+  --text-secondary: #beb6d2;
+  --text-muted: #8e87a1;
+  --track: rgba(181, 163, 232, 0.13);
+  --glass: rgba(29, 26, 43, 0.87);
+  --glass-strong: rgba(40, 36, 58, 0.95);
+  --shadow: 0 18px 55px rgba(9, 6, 18, 0.34);
+  --theme-hero: url("/themes/hero-plum-wave.jpg");
   background:
     radial-gradient(ellipse at 5% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 34rem),
-    radial-gradient(ellipse at 88% 16%, rgba(110, 158, 255, 0.08), transparent 30rem),
+    radial-gradient(ellipse at 88% 16%, rgba(178, 138, 255, 0.08), transparent 30rem),
     var(--bg);
 }
 
@@ -214,6 +220,7 @@ a {
   --glass: rgba(16, 36, 31, 0.86);
   --glass-strong: rgba(24, 51, 44, 0.95);
   --shadow: 0 18px 55px rgba(2, 13, 10, 0.32);
+  --theme-hero: url("/themes/hero-teal-mountain.jpg");
   background:
     radial-gradient(ellipse at 5% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 34rem),
     radial-gradient(ellipse at 88% 16%, rgba(114, 229, 194, 0.08), transparent 30rem),
@@ -234,6 +241,7 @@ a {
   --glass: rgba(255, 255, 255, 0.055);
   --glass-strong: rgba(255, 255, 255, 0.09);
   --shadow: 0 18px 55px rgba(0, 0, 0, 0.22);
+  --theme-hero: url("/themes/hero-forest-light.jpg");
   background:
     radial-gradient(ellipse at 5% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 34rem),
     radial-gradient(ellipse at 88% 16%, rgba(77, 159, 255, 0.07), transparent 30rem),
@@ -534,10 +542,20 @@ a {
 
 .home-welcome {
   display: flex;
+  min-height: 184px;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 2px 0;
+  padding: 24px clamp(18px, 3vw, 32px);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(90deg, color-mix(in srgb, var(--bg) 96%, transparent) 0%, color-mix(in srgb, var(--bg) 82%, transparent) 44%, color-mix(in srgb, var(--bg) 12%, transparent) 100%),
+    var(--theme-hero);
+  background-position: center right;
+  background-size: cover;
 }
 
 .day-progress-card.has-dashboard-background {
@@ -3178,7 +3196,13 @@ a {
   }
 
   .home-welcome {
+    min-height: 166px;
     align-items: flex-start;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 17px;
+    border-radius: 17px;
   }
 
   .home-welcome .page-description {

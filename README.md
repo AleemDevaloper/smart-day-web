@@ -21,7 +21,7 @@ Alarm settings let you enable or disable task alarms, scheduled reminders, and d
 
 ## Themes and AI assistant
 
-Settings includes Dark, Light, System, and Mixed color modes plus a scrollable theme gallery based on the supplied mobile design references. You can also choose a compressed image for the home screen's time-and-progress card.
+Settings includes Dark, Light, System, and Mixed color modes plus a scrollable theme gallery based on the supplied mobile design references. Each preset applies its own colors and matching collage artwork to the home greeting; you can also choose a compressed image for the time-and-progress card.
 
 The Smart Day assistant is available to signed-in database accounts. Its Laravel endpoint calls OpenRouter without exposing provider credentials to the browser. Set `OPENROUTER_API_KEY` as a secret environment variable in Laravel Cloud (or locally in the ignored `backend/.env`) and set `OPENROUTER_MODEL=openai/gpt-oss-20b:free`. Free model availability, rate limits, and terms may change. The optional “Include today's task titles and habits” toggle shares only that limited summary; otherwise, planner data is not added to the AI request. Voice input and read-aloud use browser speech features and require your explicit interaction.
 
