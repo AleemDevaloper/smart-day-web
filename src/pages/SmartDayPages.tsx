@@ -179,24 +179,59 @@ export function HomePage() {
   const timeFormat = data.settings.timeFormat;
   const focusMinutes = data.focusSessions.filter((session) => dateKey(new Date(session.startedAt)) === selectedDay).reduce((sum, session) => sum + session.focusedMinutes, 0);
   const maxStreak = Math.max(0, ...data.habits.map((habit) => habitStreak(habit.logs, habit.targetPerDay)));
+  const [startHour, startMinute] = data.settings.dayStart.split(":").map(Number);
   const [endHour, endMinute] = data.settings.dayEnd.split(":").map(Number);
+  const startOfDay = startHour * 60 + startMinute;
   const endOfDay = endHour * 60 + endMinute;
   const currentMinute = now.getHours() * 60 + now.getMinutes();
+  const overnightDay = endOfDay <= startOfDay;
+  const dayDuration = overnightDay ? 1440 - startOfDay + endOfDay : endOfDay - startOfDay;
+  let elapsedDayMinutes = 0;
+  if (selectedDay < today) elapsedDayMinutes = dayDuration;
+  else if (selectedDay === today) {
+    if (!overnightDay) elapsedDayMinutes = Math.min(dayDuration, Math.max(0, currentMinute - startOfDay));
+    else if (currentMinute >= startOfDay) elapsedDayMinutes = currentMinute - startOfDay;
+    else if (currentMinute < endOfDay) elapsedDayMinutes = 1440 - startOfDay + currentMinute;
+    else elapsedDayMinutes = dayDuration;
+  }
+  const dayProgress = dayDuration ? elapsedDayMinutes / dayDuration : 0;
+  const withinDay = overnightDay
+    ? currentMinute >= startOfDay || currentMinute < endOfDay
+    : currentMinute >= startOfDay && currentMinute < endOfDay;
   const taskProgress = selectedTasks.length ? completed / selectedTasks.length : 0;
-  const minutesLeft = selectedIsToday ? Math.max(0, endOfDay - currentMinute) : 0;
+  const minutesLeft = selectedIsToday && withinDay ? (endOfDay - currentMinute + 1440) % 1440 : 0;
   const timeLeftLabel = `${Math.floor(minutesLeft / 60)}h ${minutesLeft % 60}m`;
+  const dayTimeDescription = selectedIsToday
+    ? withinDay
+      ? `${Math.floor(minutesLeft / 60)}h ${minutesLeft % 60}m remaining`
+      : dayProgress === 1
+        ? "Your day is complete"
+        : `Day starts at ${displayTime(data.settings.dayStart, timeFormat)}`
+    : selectedDateLabel;
   const xp = data.tasks.filter((task) => task.isCompleted).length * 10 +
     data.habits.reduce((sum, habit) => sum + Object.keys(habit.logs).length * 5, 0) +
     data.routines.reduce((sum, routine) => sum + routine.completedDates.length * 15, 0) +
     data.focusSessions.reduce((sum, session) => sum + session.focusedMinutes, 0);
   const level = Math.floor(xp / 100) + 1;
   const levelProgress = (xp % 100) / 100;
+  const nextTask = open.find((task) => !selectedIsToday || task.startTime >= currentTime);
+  const firstName = data.settings.userProfile?.name.trim().split(/\s+/)[0];
 
   return (
     <div className="home-page">
       <section className="home-welcome">
         <div><p className="eyebrow">{now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p><h2>{greetingForHour(now.getHours())}{data.settings.userProfile?.name ? <>, <span className="welcome-name">{data.settings.userProfile.name.split(/\s+/)[0]}</span></> : ""}</h2><p className="page-description">A little progress adds up. Let’s make today count.</p></div>
         <Link className="clock-pill" to="/focus"><SmartIcon name="clock" size={16} />{displayTime(currentTime, timeFormat)}</Link>
+      </section>
+
+      <section className="status-card" aria-label="Daily status">
+        <div className="status-cell"><SmartIcon name="tasks" /><strong>{open.length}</strong><span>open</span></div>
+        <span className="status-divider" />
+        <div className="status-cell success"><SmartIcon name="check" /><strong>{completed}</strong><span>done</span></div>
+        <span className="status-divider" />
+        <div className="status-cell warning"><SmartIcon name="habit" /><strong>{maxStreak}</strong><span>streak</span></div>
+        <span className="status-divider" />
+        <div className="status-cell info"><SmartIcon name="focus" /><strong>{focusMinutes}m</strong><span>focus</span></div>
       </section>
 
       <section className="home-week-strip" aria-label="Select a day this week">
@@ -210,6 +245,45 @@ export function HomePage() {
         </div>
       </section>
 
+      <div className="home-grid">
+        <Card className="day-progress-card">
+          <div className="progress-card-head">
+            <div>
+              <p className="eyebrow accent-text">{Math.round(dayProgress * 100)}% OF DAY</p>
+              <strong className="digital-time">{displayTime(currentTime, timeFormat)}</strong>
+              <span className="day-remaining">{dayTimeDescription}</span>
+            </div>
+            <ProgressRing value={dayProgress} label={`${Math.round(dayProgress * 100)}%`} sublabel={selectedIsToday ? "today" : "day"} />
+          </div>
+          <div className="task-progress">
+            <div className="progress-label"><span>Tasks completed</span><strong>{completed}/{selectedTasks.length}</strong></div>
+            <div className="progress-track"><span style={{ width: `${taskProgress * 100}%` }} /></div>
+          </div>
+          <div className="progress-foot"><span><strong>{completed}</strong> completed</span><span><strong>{open.length}</strong> remaining</span><span><strong>{displayTime(data.settings.dayEnd, timeFormat)}</strong> day ends</span></div>
+        </Card>
+
+        <Card className="level-card">
+          <div className="level-top">
+            <span className="level-badge">{level}</span>
+            <div className="level-copy"><strong>{firstName ? `${firstName}, your level` : "Your level"}</strong><span>Level {level} · {xp} XP</span></div>
+            <span className="trophy-mark"><SmartIcon name="sparkles" size={19} /></span>
+          </div>
+          <div className="progress-track level-track"><span style={{ width: `${levelProgress * 100}%` }} /></div>
+          <div className="progress-foot"><span>{xp % 100} / 100 XP</span><span>{Math.floor(levelProgress * 100)}% to level {level + 1}</span></div>
+        </Card>
+
+        <Card className="next-task-card">
+          <div className="section-title">
+            <div><p className="eyebrow">UP NEXT</p><h3>{nextTask?.title ?? "Make space for focus"}</h3></div>
+            <span className="icon-tile blue"><SmartIcon name={nextTask ? "tasks" : "clock"} size={19} /></span>
+          </div>
+          {nextTask
+            ? <button type="button" className="next-task-content" onClick={() => actions.editTask(nextTask.id)}><span>{displayTime(nextTask.startTime, timeFormat)} · Open task details</span></button>
+            : <p className="next-task-empty">No upcoming timed tasks. Enjoy a little breathing room.</p>}
+          <button type="button" className="text-button" onClick={() => actions.openCreate("task", selectedDay)}><SmartIcon name="plus" size={15} />Plan a task</button>
+        </Card>
+      </div>
+
       <div className="home-highlights">
         <Card
           className={`daily-progress-card${data.settings.dashboardBackground ? " has-dashboard-background" : ""}`}
@@ -219,7 +293,7 @@ export function HomePage() {
         >
           <div className="daily-progress-content">
             <ProgressRing value={taskProgress} label={`${Math.round(taskProgress * 100)}%`} sublabel={selectedIsToday ? "today" : "done"} />
-            <div className="daily-progress-copy"><span className="eyebrow accent-text">DAILY PROGRESS</span><strong>{completed} of {selectedTasks.length}</strong><span>Tasks completed</span></div>
+            <div className="daily-progress-copy"><span className="eyebrow accent-text">TASK COMPLETION</span><strong>{completed} of {selectedTasks.length}</strong><span>Tasks completed</span></div>
             <SmartIcon className="daily-progress-icon" name="stats" size={22} />
           </div>
           <div className="progress-track"><span style={{ width: `${taskProgress * 100}%` }} /></div>

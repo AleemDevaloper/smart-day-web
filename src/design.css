@@ -1000,6 +1000,11 @@ a {
   line-height: 1.1;
 }
 
+.day-remaining {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
 .progress-ring {
   display: grid;
   width: 96px;
@@ -1224,6 +1229,13 @@ a {
 .next-task-content span {
   color: var(--text-secondary);
   font-size: 12px;
+}
+
+.next-task-empty {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .text-button,
@@ -4199,6 +4211,16 @@ a {
 
   .home-welcome h2 {
     font-size: 22px;
+  }
+
+  .home-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-grid > .day-progress-card,
+  .home-grid > .level-card,
+  .home-grid > .next-task-card {
+    grid-column: 1;
   }
 
   .clock-pill {
