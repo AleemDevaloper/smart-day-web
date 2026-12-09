@@ -39,7 +39,7 @@ export const themePresets: ThemePreset[] = [
     description: "A bright garden palette with soft green surfaces",
     theme: "light",
     accentColor: "#36866B",
-    image: "/themes/warm-minimal.jpg",
+    image: "/themes/garden-light.jpg",
   },
   {
     id: "warm-minimal",
@@ -47,7 +47,7 @@ export const themePresets: ThemePreset[] = [
     description: "A calm, warm take on the daily planner",
     theme: "light",
     accentColor: "#B56D4D",
-    image: "/themes/midnight-focus.jpg",
+    image: "/themes/warm-minimal.jpg",
   },
   {
     id: "midnight-focus",
@@ -55,7 +55,7 @@ export const themePresets: ThemePreset[] = [
     description: "Deep violet surfaces for distraction-free work",
     theme: "dark",
     accentColor: "#B28AFF",
-    image: "/themes/aurora-focus.jpg",
+    image: "/themes/midnight-focus.jpg",
   },
   {
     id: "aurora-focus",
@@ -63,7 +63,7 @@ export const themePresets: ThemePreset[] = [
     description: "A deep green canvas with aurora-bright highlights",
     theme: "dark",
     accentColor: "#A6EF63",
-    image: "/themes/garden-light.jpg",
+    image: "/themes/aurora-focus.jpg",
   },
   {
     id: "smart-day-classic",

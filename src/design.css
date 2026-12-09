@@ -558,7 +558,7 @@ a {
   background-size: cover;
 }
 
-.day-progress-card.has-dashboard-background {
+.daily-progress-card.has-dashboard-background {
   border-color: rgba(255, 255, 255, 0.18);
   background-position: center;
   background-size: cover;
@@ -570,12 +570,241 @@ a {
   --track: rgba(255, 255, 255, 0.2);
 }
 
-.day-progress-card.has-dashboard-background .progress-ring-inner {
+.daily-progress-card.has-dashboard-background .progress-ring-inner {
   background: rgba(13, 18, 27, 0.86);
 }
 
 .home-welcome .page-description {
   margin-top: 7px;
+}
+
+.welcome-name {
+  color: var(--accent);
+}
+
+.mobile-home-brand {
+  display: none;
+}
+
+.home-highlights {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(210px, 0.8fr);
+  gap: 16px;
+}
+
+.daily-progress-card {
+  display: flex;
+  min-width: 0;
+  min-height: 154px;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px;
+  background:
+    radial-gradient(ellipse at 4% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%),
+    var(--glass);
+}
+
+.daily-progress-content {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 90px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 14px;
+}
+
+.daily-progress-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.daily-progress-copy .eyebrow {
+  margin: 0;
+  font-size: 9px;
+}
+
+.daily-progress-copy > strong {
+  color: var(--text);
+  font-size: clamp(24px, 3vw, 34px);
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+
+.daily-progress-copy > span:last-child {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.daily-progress-icon {
+  align-self: start;
+  color: var(--accent);
+}
+
+.daily-progress-card .progress-ring {
+  width: 82px;
+  height: 82px;
+  flex-basis: 82px;
+}
+
+.daily-progress-card .progress-track {
+  height: 6px;
+}
+
+.streak-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  padding: 18px;
+  border-color: color-mix(in srgb, #f7b844 30%, var(--border));
+  background: color-mix(in srgb, #f7b844 8%, var(--glass));
+}
+
+.streak-card-main {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 8px;
+}
+
+.streak-flame {
+  grid-row: span 2;
+  font-size: 32px;
+  line-height: 1;
+}
+
+.streak-card-main strong {
+  color: var(--text);
+  font-size: 24px;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.streak-card-main > span:last-child {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.streak-level {
+  display: grid;
+  gap: 7px;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.streak-level .progress-track {
+  height: 5px;
+}
+
+.home-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.home-stat-card {
+  display: grid;
+  min-width: 0;
+  min-height: 112px;
+  justify-items: center;
+  align-content: center;
+  gap: 7px;
+  padding: 14px 8px;
+  text-align: center;
+}
+
+.home-stat-card > svg {
+  width: 19px;
+  height: 19px;
+  color: var(--accent);
+}
+
+.home-stat-card > strong {
+  color: var(--text);
+  font-size: 22px;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.home-stat-card > span {
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.home-stat-card.time-left > strong {
+  font-size: 18px;
+}
+
+.focus-session-card {
+  display: grid;
+  min-height: 136px;
+  grid-template-columns: 104px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  overflow: hidden;
+  padding: 12px;
+  background:
+    radial-gradient(ellipse at 76% 10%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 46%),
+    var(--glass);
+}
+
+.focus-session-art {
+  min-width: 0;
+  height: 112px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+
+.focus-session-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.focus-session-copy {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.focus-session-copy .eyebrow {
+  margin: 0;
+  color: var(--accent);
+}
+
+.focus-session-copy h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 18px;
+}
+
+.focus-session-copy p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.focus-session-duration {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.focus-session-start {
+  border-radius: 999px;
+  white-space: nowrap;
 }
 
 .home-week-strip {
@@ -2729,16 +2958,19 @@ a {
   grid-auto-flow: column;
   gap: 12px;
   overflow-x: auto;
+  overflow-y: hidden;
   padding: 5px 3px 14px;
   scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
   scrollbar-color: var(--surface-soft) transparent;
   scrollbar-width: thin;
   perspective: 900px;
+  -webkit-overflow-scrolling: touch;
 }
 
 .theme-preview {
   display: grid;
-  height: 94px;
+  height: 104px;
   min-width: 0;
   grid-template-columns: 74px minmax(0, 1fr);
   grid-template-rows: min-content auto;
@@ -2769,7 +3001,7 @@ a {
   position: relative;
   display: block;
   width: 74px;
-  height: 78px;
+  height: 88px;
   grid-row: 1 / span 2;
   overflow: hidden;
   border-radius: 9px;
@@ -2779,8 +3011,8 @@ a {
 .theme-preview-image img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: top center;
+  object-fit: contain;
+  object-position: center;
   transition: transform 240ms ease;
 }
 
@@ -3234,7 +3466,14 @@ a {
   }
 
   .app-column {
-    height: 100dvh;
+    display: block;
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  .page-scroll {
+    min-height: 0;
+    overflow: visible;
   }
 
   .topbar {
@@ -3244,6 +3483,40 @@ a {
 
   .topbar-title p {
     font-size: 10px;
+  }
+
+  .home-topbar .topbar-title {
+    display: none;
+  }
+
+  .home-topbar .mobile-home-brand {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .mobile-home-brand .brand-mark {
+    width: 37px;
+    height: 37px;
+    flex: 0 0 37px;
+    border-radius: 12px;
+  }
+
+  .mobile-home-brand > span:last-child {
+    display: grid;
+    gap: 2px;
+  }
+
+  .mobile-home-brand strong {
+    color: var(--text);
+    font-size: 16px;
+    letter-spacing: -0.03em;
+  }
+
+  .mobile-home-brand small {
+    color: var(--text-muted);
+    font-size: 9px;
   }
 
   .topbar-title h1 {
@@ -3319,7 +3592,7 @@ a {
   }
 
   .home-welcome {
-    min-height: 166px;
+    min-height: 174px;
     align-items: flex-start;
     flex-direction: column;
     justify-content: flex-end;
@@ -3330,6 +3603,162 @@ a {
 
   .home-welcome .page-description {
     max-width: 260px;
+  }
+
+  .home-welcome .clock-pill {
+    display: none;
+  }
+
+  .home-highlights {
+    grid-template-columns: minmax(0, 1.3fr) minmax(108px, 0.8fr);
+    gap: 9px;
+  }
+
+  .daily-progress-card {
+    min-height: 132px;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .daily-progress-content {
+    grid-template-columns: 68px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .daily-progress-card .progress-ring {
+    width: 66px;
+    height: 66px;
+    flex-basis: 66px;
+  }
+
+  .daily-progress-card .progress-ring-inner {
+    width: calc(100% - 9px);
+    height: calc(100% - 9px);
+  }
+
+  .daily-progress-card .progress-ring-inner strong {
+    font-size: 15px;
+  }
+
+  .daily-progress-card .progress-ring-inner span {
+    font-size: 7px;
+  }
+
+  .daily-progress-copy .eyebrow {
+    font-size: 8px;
+    letter-spacing: 0.08em;
+  }
+
+  .daily-progress-copy > strong {
+    font-size: 22px;
+  }
+
+  .daily-progress-copy > span:last-child {
+    font-size: 9px;
+  }
+
+  .daily-progress-icon {
+    display: none;
+  }
+
+  .streak-card {
+    gap: 10px;
+    padding: 11px;
+  }
+
+  .streak-card-main {
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 3px 5px;
+  }
+
+  .streak-flame {
+    font-size: 23px;
+  }
+
+  .streak-card-main strong {
+    font-size: 17px;
+  }
+
+  .streak-card-main > span:last-child {
+    font-size: 8px;
+  }
+
+  .streak-level {
+    gap: 5px;
+    font-size: 8px;
+  }
+
+  .home-stat-grid {
+    gap: 7px;
+  }
+
+  .home-stat-card {
+    min-height: 95px;
+    gap: 5px;
+    padding: 10px 4px;
+  }
+
+  .home-stat-card > svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .home-stat-card > strong {
+    font-size: 15px;
+  }
+
+  .home-stat-card.time-left > strong {
+    font-size: 11px;
+  }
+
+  .home-stat-card > span {
+    font-size: 8px;
+  }
+
+  .focus-session-card {
+    min-height: 120px;
+    grid-template-columns: 58px minmax(0, 1fr) auto;
+    gap: 9px;
+    padding: 9px;
+  }
+
+  .focus-session-art {
+    height: 98px;
+  }
+
+  .focus-session-copy {
+    gap: 4px;
+  }
+
+  .focus-session-copy .eyebrow {
+    font-size: 8px;
+  }
+
+  .focus-session-copy h3 {
+    font-size: 13px;
+  }
+
+  .focus-session-copy p {
+    font-size: 9px;
+  }
+
+  .focus-session-duration {
+    gap: 4px;
+    margin-top: 2px;
+    padding: 4px 7px;
+    font-size: 9px;
+  }
+
+  .focus-session-start {
+    min-height: 36px;
+    gap: 4px;
+    padding: 0 9px;
+    font-size: 9px;
+  }
+
+  .focus-session-start svg {
+    width: 13px;
+    height: 13px;
   }
 
   .home-week-strip {
@@ -3422,6 +3851,22 @@ a {
     border-radius: 16px;
   }
 
+  .home-highlights > .daily-progress-card {
+    padding: 12px;
+  }
+
+  .home-highlights > .streak-card {
+    padding: 11px;
+  }
+
+  .home-stat-grid > .home-stat-card {
+    padding: 10px 4px;
+  }
+
+  .home-page > .focus-session-card {
+    padding: 9px;
+  }
+
   .home-grid > .level-card,
   .home-grid > .next-task-card {
     padding: 13px;
@@ -3512,25 +3957,33 @@ a {
   }
 
   .theme-carousel {
-    grid-auto-columns: minmax(190px, 210px);
+    grid-auto-columns: minmax(176px, 198px);
     gap: 8px;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    overscroll-behavior-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   .theme-preview {
-    height: 80px;
-    grid-template-columns: 62px minmax(0, 1fr);
-    gap: 3px 8px;
+    height: 96px;
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 4px 8px;
     padding: 6px;
     border-radius: 13px;
   }
 
   .theme-preview-image {
-    width: 62px;
-    height: 66px;
+    width: 58px;
+    height: 80px;
+  }
+
+  .theme-preview strong {
+    font-size: 10px;
   }
 
   .theme-preview small {
-    font-size: 8.5px;
+    font-size: 9px;
   }
 
   .assistant-fab {

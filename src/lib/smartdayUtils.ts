@@ -13,6 +13,7 @@ export const defaultSettings: AppSettings = {
   alarmSound: "classic",
   alarmSoundEnabled: true,
   alarmVibrationEnabled: true,
+  timeFormat: "12h",
   dayStart: "05:00",
   dayEnd: "23:59",
   focusDurationMinutes: 25,
@@ -66,6 +67,7 @@ export function normalizeSettings(value: unknown): AppSettings {
     alarmSound: settings.alarmSound === "bell" || settings.alarmSound === "digital" ? settings.alarmSound : defaultSettings.alarmSound,
     alarmSoundEnabled: typeof settings.alarmSoundEnabled === "boolean" ? settings.alarmSoundEnabled : defaultSettings.alarmSoundEnabled,
     alarmVibrationEnabled: typeof settings.alarmVibrationEnabled === "boolean" ? settings.alarmVibrationEnabled : defaultSettings.alarmVibrationEnabled,
+    timeFormat: settings.timeFormat === "24h" ? "24h" : "12h",
     dayStart: validTime(settings.dayStart) ? settings.dayStart : defaultSettings.dayStart,
     dayEnd: validTime(settings.dayEnd) ? settings.dayEnd : defaultSettings.dayEnd,
     focusDurationMinutes: boundedInteger(settings.focusDurationMinutes, 5, 120, defaultSettings.focusDurationMinutes),
@@ -92,11 +94,12 @@ export function dateKey(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
-export function displayTime(time: string) {
+export function displayTime(time: string, format: "12h" | "24h" = "12h") {
   if (!time) return "";
   const [hourText, minute] = time.split(":");
   const hour = Number(hourText);
   if (!Number.isInteger(hour) || !minute) return time;
+  if (format === "24h") return `${String(hour).padStart(2, "0")}:${minute}`;
   return `${hour % 12 || 12}:${minute} ${hour >= 12 ? "PM" : "AM"}`;
 }
 

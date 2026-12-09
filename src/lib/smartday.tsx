@@ -98,6 +98,7 @@ export interface AppSettings {
   alarmSound: "classic" | "bell" | "digital";
   alarmSoundEnabled: boolean;
   alarmVibrationEnabled: boolean;
+  timeFormat: "12h" | "24h";
   dayStart: string;
   dayEnd: string;
   focusDurationMinutes: number;

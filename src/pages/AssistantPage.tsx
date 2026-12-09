@@ -61,7 +61,7 @@ export default function AssistantPage() {
 
   const buildPlanContext = () => {
     const tasks = todayTasks.length
-      ? todayTasks.slice(0, 20).map((task) => `- ${task.title}${task.startTime ? ` at ${displayTime(task.startTime)}` : ""}${task.durationMinutes ? ` (${task.durationMinutes} min)` : ""}`).join("\n")
+      ? todayTasks.slice(0, 20).map((task) => `- ${task.title}${task.startTime ? ` at ${displayTime(task.startTime, data.settings.timeFormat)}` : ""}${task.durationMinutes ? ` (${task.durationMinutes} min)` : ""}`).join("\n")
       : "- No open tasks scheduled for today.";
     const habits = data.habits.length
       ? data.habits.slice(0, 12).map((habit) => `- ${habit.name}`).join("\n")

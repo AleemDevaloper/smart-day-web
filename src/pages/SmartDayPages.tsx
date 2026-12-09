@@ -109,7 +109,7 @@ function TaskRow({ task, index, onEdit }: { task: Task; index?: number; onEdit: 
       <button type="button" className="task-main" onClick={() => onEdit(task.id)}>
         <strong>{task.title}</strong>
         <span className="task-meta">
-          {task.startTime && <span><SmartIcon name="clock" size={13} />{displayTime(task.startTime)}</span>}
+          {task.startTime && <span><SmartIcon name="clock" size={13} />{displayTime(task.startTime, data.settings.timeFormat)}</span>}
           {category && <span className="meta-tag"><i style={{ backgroundColor: category.color }} />{category.name}</span>}
           {project && <span className="meta-tag"><SmartIcon name="folder" size={12} />{project.name}</span>}
           {task.reminderEnabled && <SmartIcon name="bell" size={13} />}
@@ -172,24 +172,19 @@ export function HomePage() {
       count: data.tasks.filter((task) => task.scheduledDate === key).length,
     };
   });
-  const selectedTasks = data.tasks.filter((task) => task.scheduledDate === selectedDay);
+  const selectedTasks = data.tasks.filter((task) => task.scheduledDate === selectedDay).sort((a, b) => a.startTime.localeCompare(b.startTime));
   const completed = selectedTasks.filter((task) => task.isCompleted).length;
   const open = selectedTasks.filter((task) => !task.isCompleted);
-  const completeTasks = selectedTasks.filter((task) => task.isCompleted);
-  const timedTasks = open.filter((task) => task.startTime).sort((a, b) => a.startTime.localeCompare(b.startTime));
   const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-  const nextTask = (selectedIsToday ? timedTasks.find((task) => task.startTime >= currentTime) : timedTasks[0]) ?? timedTasks[0] ?? null;
+  const timeFormat = data.settings.timeFormat;
   const focusMinutes = data.focusSessions.filter((session) => dateKey(new Date(session.startedAt)) === selectedDay).reduce((sum, session) => sum + session.focusedMinutes, 0);
   const maxStreak = Math.max(0, ...data.habits.map((habit) => habitStreak(habit.logs, habit.targetPerDay)));
-  const [startHour, startMinute] = data.settings.dayStart.split(":").map(Number);
   const [endHour, endMinute] = data.settings.dayEnd.split(":").map(Number);
-  const startOfDay = startHour * 60 + startMinute;
   const endOfDay = endHour * 60 + endMinute;
   const currentMinute = now.getHours() * 60 + now.getMinutes();
-  const dayProgress = selectedIsToday
-    ? Math.min(1, Math.max(0, (currentMinute - startOfDay) / Math.max(1, endOfDay - startOfDay)))
-    : selectedTasks.length ? completed / selectedTasks.length : 0;
+  const taskProgress = selectedTasks.length ? completed / selectedTasks.length : 0;
   const minutesLeft = selectedIsToday ? Math.max(0, endOfDay - currentMinute) : 0;
+  const timeLeftLabel = `${Math.floor(minutesLeft / 60)}h ${minutesLeft % 60}m`;
   const xp = data.tasks.filter((task) => task.isCompleted).length * 10 +
     data.habits.reduce((sum, habit) => sum + Object.keys(habit.logs).length * 5, 0) +
     data.routines.reduce((sum, routine) => sum + routine.completedDates.length * 15, 0) +
@@ -200,8 +195,8 @@ export function HomePage() {
   return (
     <div className="home-page">
       <section className="home-welcome">
-        <div><p className="eyebrow">{now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p><h2>{greetingForHour(now.getHours())}{data.settings.userProfile?.name ? `, ${data.settings.userProfile.name.split(/\s+/)[0]}` : ""}</h2><p className="page-description">A little progress adds up. Let’s make today count.</p></div>
-        <Link className="clock-pill" to="/focus"><SmartIcon name="clock" size={16} />{now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</Link>
+        <div><p className="eyebrow">{now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p><h2>{greetingForHour(now.getHours())}{data.settings.userProfile?.name ? <>, <span className="welcome-name">{data.settings.userProfile.name.split(/\s+/)[0]}</span></> : ""}</h2><p className="page-description">A little progress adds up. Let’s make today count.</p></div>
+        <Link className="clock-pill" to="/focus"><SmartIcon name="clock" size={16} />{displayTime(currentTime, timeFormat)}</Link>
       </section>
 
       <section className="home-week-strip" aria-label="Select a day this week">
@@ -215,48 +210,49 @@ export function HomePage() {
         </div>
       </section>
 
-      <div className="home-stats">
-        <div className="status-card">
-          <div className="status-cell"><SmartIcon name="tasks" /><strong>{open.length}</strong><span>open</span></div>
-          <div className="status-divider" />
-          <div className="status-cell success"><SmartIcon name="check" /><strong>{completed}</strong><span>done</span></div>
-          <div className="status-divider" />
-          <div className="status-cell warning"><SmartIcon name="habit" /><strong>{maxStreak}</strong><span>streak</span></div>
-          <div className="status-divider" />
-          <div className="status-cell info"><SmartIcon name="focus" /><strong>{focusMinutes}m</strong><span>focus</span></div>
-        </div>
-      </div>
-
-      <div className="home-grid">
+      <div className="home-highlights">
         <Card
-          className={`day-progress-card${data.settings.dashboardBackground ? " has-dashboard-background" : ""}`}
+          className={`daily-progress-card${data.settings.dashboardBackground ? " has-dashboard-background" : ""}`}
           style={data.settings.dashboardBackground ? {
             backgroundImage: `linear-gradient(112deg, rgba(10, 16, 25, .92), rgba(13, 20, 32, .7)), url("${data.settings.dashboardBackground}")`,
           } : undefined}
         >
-          <div className="progress-card-head"><div><span className="eyebrow accent-text">{selectedIsToday ? "YOUR DAY" : `${selectedDateLabel.toUpperCase()} · TASK PROGRESS`}</span><strong className="digital-time">{selectedIsToday ? now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : `${completed}/${selectedTasks.length}`}</strong><span className="muted">{selectedIsToday ? `${Math.floor(minutesLeft / 60)}h ${minutesLeft % 60}m remaining` : `${open.length} tasks remaining`}</span></div><ProgressRing value={dayProgress} label={`${Math.round(dayProgress * 100)}%`} sublabel={selectedIsToday ? "today" : "done"} /></div>
-          <div className="task-progress"><div className="progress-label"><span>Tasks completed</span><strong>{completed}/{selectedTasks.length}</strong></div><div className="progress-track"><span style={{ width: `${selectedTasks.length ? completed / selectedTasks.length * 100 : 0}%` }} /></div></div>
-          <div className="progress-foot"><span><strong>{completed}</strong> completed</span><span><strong>{open.length}</strong> remaining</span><span><strong>{selectedIsToday ? displayTime(data.settings.dayEnd) : selectedDateLabel}</strong>{selectedIsToday ? " day ends" : " selected"}</span></div>
+          <div className="daily-progress-content">
+            <ProgressRing value={taskProgress} label={`${Math.round(taskProgress * 100)}%`} sublabel={selectedIsToday ? "today" : "done"} />
+            <div className="daily-progress-copy"><span className="eyebrow accent-text">DAILY PROGRESS</span><strong>{completed} of {selectedTasks.length}</strong><span>Tasks completed</span></div>
+            <SmartIcon className="daily-progress-icon" name="stats" size={22} />
+          </div>
+          <div className="progress-track"><span style={{ width: `${taskProgress * 100}%` }} /></div>
         </Card>
 
-        <Card className="level-card">
-          <div className="level-top"><div className="level-badge">{level}</div><div className="level-copy"><strong>{data.settings.userProfile?.name ? `${data.settings.userProfile.name.split(/\s+/)[0]}, your level` : "Your level"}</strong><span>Level {level} · {xp} XP</span></div><span className="trophy-mark"><SmartIcon name="sparkles" size={23} /></span></div>
-          <div className="progress-track level-track"><span style={{ width: `${levelProgress * 100}%` }} /></div>
-          <div className="progress-foot"><span>{xp % 100} / 100 XP</span><span>{Math.round(levelProgress * 100)}% to level {level + 1}</span></div>
-        </Card>
-
-        <Card className="next-task-card">
-          <div className="section-title"><div><span className="eyebrow">UP NEXT</span><h3>Make space for focus</h3></div><span className="icon-tile blue"><SmartIcon name="clock" /></span></div>
-          {nextTask ? <button className="next-task-content" type="button" onClick={() => actions.editTask(nextTask.id)}><strong>{nextTask.title}</strong><span>{displayTime(nextTask.startTime)}{nextTask.durationMinutes ? ` · ${nextTask.durationMinutes} min` : ""}</span></button> : <p className="muted">No upcoming timed tasks. Enjoy a little breathing room.</p>}
-          <button type="button" className="text-button" onClick={() => actions.openCreate("task")}>+ Plan a task</button>
+        <Card className="streak-card">
+          <div className="streak-card-main"><span className="streak-flame" aria-hidden="true">🔥</span><strong>{maxStreak} Days</strong><span>Current Streak</span></div>
+          <div className="streak-level"><span>Level {level} · {xp} XP</span><div className="progress-track"><span style={{ width: `${levelProgress * 100}%` }} /></div></div>
         </Card>
       </div>
 
+      <div className="home-stat-grid" aria-label="Daily statistics">
+        <Card className="home-stat-card"><SmartIcon name="tasks" /><strong>{selectedTasks.length}</strong><span>Total Tasks</span></Card>
+        <Card className="home-stat-card completed"><SmartIcon name="check" /><strong>{completed}</strong><span>Completed</span></Card>
+        <Card className="home-stat-card time-left"><SmartIcon name="clock" /><strong>{selectedIsToday ? timeLeftLabel : `${open.length}`}</strong><span>{selectedIsToday ? "Time Left" : "Remaining"}</span></Card>
+        <Card className="home-stat-card focus-time"><SmartIcon name="focus" /><strong>{focusMinutes}m</strong><span>Focus Time</span></Card>
+      </div>
+
+      <Card className="focus-session-card">
+        <div className="focus-session-art"><img src="/themes/hero-study-lamp.jpg" alt="" /></div>
+        <div className="focus-session-copy">
+          <span className="eyebrow">FOCUS SESSION</span>
+          <h3>Stay distraction-free</h3>
+          <p>Make space for what matters.</p>
+          <span className="focus-session-duration"><SmartIcon name="clock" size={15} />{data.settings.focusDurationMinutes} min</span>
+        </div>
+        <Link className="button button-primary focus-session-start" to="/focus"><SmartIcon name="play" size={16} />Start Focus</Link>
+      </Card>
+
       <section className="section-block">
-        <div className="section-heading"><div><p className="eyebrow">STAY ON TRACK</p><h3>{selectedIsToday ? "Today’s tasks" : `${selectedDateLabel} tasks`} <span className="count-badge">{open.length}</span></h3></div><Link className="text-link" to="/tasks">View all <SmartIcon name="chevron-right" size={15} /></Link></div>
+        <div className="section-heading"><div><p className="eyebrow">STAY ON TRACK</p><h3>{selectedIsToday ? "Today’s tasks" : `${selectedDateLabel} tasks`} <span className="count-badge">{selectedTasks.length}</span></h3></div><Link className="text-link" to="/tasks">View all <SmartIcon name="chevron-right" size={15} /></Link></div>
         <Card className="task-card-list">
-          {open.length ? open.slice(0, 5).map((task, index) => <TaskRow key={task.id} task={task} index={index} onEdit={actions.editTask} />) : <EmptyState title="You’re all caught up" text="Add a task to give your day a little direction." action={<button type="button" className="button button-secondary" onClick={() => actions.openCreate("task")}>Add your first task</button>} />}
-          {completeTasks.length > 0 && <div className="completed-summary"><SmartIcon name="check" size={16} />{completeTasks.length} completed {selectedIsToday ? "today" : selectedDateLabel}</div>}
+          {selectedTasks.length ? selectedTasks.slice(0, 5).map((task, index) => <TaskRow key={task.id} task={task} index={index} onEdit={actions.editTask} />) : <EmptyState title="You’re all caught up" text="Add a task to give your day a little direction." action={<button type="button" className="button button-secondary" onClick={() => actions.openCreate("task")}>Add your first task</button>} />}
         </Card>
       </section>
 
@@ -353,7 +349,7 @@ export function CalendarPage() {
           <div className="calendar-legend"><span><i className="today-dot" />Today</span><span><i className="event-dot" />Planned</span></div>
         </Card>
         <Card className="agenda-card"><div className="section-heading"><div><p className="eyebrow">YOUR AGENDA</p><h3>{selected === dateKey() ? "Today" : new Date(`${selected}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}</h3></div><span className="count-badge">{tasks.length + reminders.length + routines.length + habits.length}</span></div><TaskList tasks={tasks} onEdit={actions.editTask} emptyTitle={reminders.length || routines.length || habits.length ? "No tasks" : "A clear day"} />
-          {reminders.map((reminder) => <div className="agenda-event" key={reminder.id}><span className="agenda-event-dot blue" /><div><strong>{reminder.title}</strong><small>Reminder · {displayTime(reminder.time)}</small></div></div>)}
+          {reminders.map((reminder) => <div className="agenda-event" key={reminder.id}><span className="agenda-event-dot blue" /><div><strong>{reminder.title}</strong><small>Reminder · {displayTime(reminder.time, data.settings.timeFormat)}</small></div></div>)}
           {routines.map((routine) => <div className="agenda-event" key={routine.id}><span className="agenda-event-dot accent" /><div><strong>{routine.name}</strong><small>Routine completed</small></div></div>)}
           {habits.map((habit) => <div className="agenda-event" key={habit.id}><span className="agenda-event-dot purple" /><div><strong>{habit.name}</strong><small>Habit · {habit.logs[selected]} {habit.unit}</small></div></div>)}
         </Card>
@@ -520,7 +516,7 @@ export function RemindersPage() {
   return (
     <>
       <PageIntro eyebrow="A LITTLE NUDGE, RIGHT ON TIME" title="Reminders" description="Keep important follow-ups close at hand." action={<button type="button" className="button button-primary" onClick={() => actions.openCreate("reminder")}><SmartIcon name="plus" />New reminder</button>} />
-      <Card className="entity-list">{reminders.length ? reminders.map((reminder) => <div className={`reminder-row${reminder.isCompleted ? " is-done" : ""}`} key={reminder.id}><button type="button" className={`task-check${reminder.isCompleted ? " checked" : ""}`} aria-label={reminder.isCompleted ? "Mark reminder incomplete" : "Complete reminder"} onClick={() => setData((current) => ({ ...current, reminders: current.reminders.map((item) => item.id === reminder.id ? { ...item, isCompleted: !item.isCompleted } : item) }))}>{reminder.isCompleted && <SmartIcon name="check" size={15} />}</button><span className="icon-tile blue"><SmartIcon name="reminder" /></span><div className="entity-list-main"><strong>{reminder.title}</strong><span>{new Date(`${reminder.scheduledDate}T12:00:00`).toLocaleDateString()} · {displayTime(reminder.time)}</span>{reminder.notes && <small>{reminder.notes}</small>}</div><button type="button" className="icon-button destructive" aria-label="Delete reminder" onClick={() => setData((current) => ({ ...current, reminders: current.reminders.filter((item) => item.id !== reminder.id) }))}><SmartIcon name="trash" size={17} /></button></div>) : <EmptyState title="No reminders yet" text="Add a date and time for a useful nudge." action={<button type="button" className="button button-primary" onClick={() => actions.openCreate("reminder")}>Add reminder</button>} />}</Card>
+      <Card className="entity-list">{reminders.length ? reminders.map((reminder) => <div className={`reminder-row${reminder.isCompleted ? " is-done" : ""}`} key={reminder.id}><button type="button" className={`task-check${reminder.isCompleted ? " checked" : ""}`} aria-label={reminder.isCompleted ? "Mark reminder incomplete" : "Complete reminder"} onClick={() => setData((current) => ({ ...current, reminders: current.reminders.map((item) => item.id === reminder.id ? { ...item, isCompleted: !item.isCompleted } : item) }))}>{reminder.isCompleted && <SmartIcon name="check" size={15} />}</button><span className="icon-tile blue"><SmartIcon name="reminder" /></span><div className="entity-list-main"><strong>{reminder.title}</strong><span>{new Date(`${reminder.scheduledDate}T12:00:00`).toLocaleDateString()} · {displayTime(reminder.time, data.settings.timeFormat)}</span>{reminder.notes && <small>{reminder.notes}</small>}</div><button type="button" className="icon-button destructive" aria-label="Delete reminder" onClick={() => setData((current) => ({ ...current, reminders: current.reminders.filter((item) => item.id !== reminder.id) }))}><SmartIcon name="trash" size={17} /></button></div>) : <EmptyState title="No reminders yet" text="Add a date and time for a useful nudge." action={<button type="button" className="button button-primary" onClick={() => actions.openCreate("reminder")}>Add reminder</button>} />}</Card>
       <p className="platform-note">Browser reminders are delivered while Smart Day is open and notification permission is enabled.</p>
     </>
   );
@@ -532,7 +528,7 @@ export function AlarmsPage() {
   return (
     <>
       <PageIntro eyebrow="WAKE UP WITH A PLAN" title="Alarms" description="Set a daily alarm and manage it from this device." action={<button type="button" className="button button-primary" onClick={() => actions.openCreate("alarm")}><SmartIcon name="plus" />New alarm</button>} />
-      <Card className="alarm-list">{data.alarms.length ? data.alarms.map((alarm) => <div className={`alarm-row${alarm.enabled ? "" : " disabled"}`} key={alarm.id}><span className="icon-tile orange"><SmartIcon name="alarm" /></span><div className="alarm-copy"><strong>{displayTime(alarm.time)}</strong><span>{alarm.label} · Repeats daily</span></div><label className="switch"><input type="checkbox" checked={alarm.enabled} onChange={(event) => setData((current) => ({ ...current, alarms: current.alarms.map((item) => item.id === alarm.id ? { ...item, enabled: event.target.checked } : item) }))} /><span /></label><button type="button" className="icon-button destructive" aria-label={`Delete ${alarm.label}`} onClick={() => setData((current) => ({ ...current, alarms: current.alarms.filter((item) => item.id !== alarm.id) }))}><SmartIcon name="trash" size={17} /></button></div>) : <EmptyState title="No alarms set" text="Create a daily alarm to get started." action={<button type="button" className="button button-primary" onClick={() => actions.openCreate("alarm")}>Set an alarm</button>} />}</Card>
+      <Card className="alarm-list">{data.alarms.length ? data.alarms.map((alarm) => <div className={`alarm-row${alarm.enabled ? "" : " disabled"}`} key={alarm.id}><span className="icon-tile orange"><SmartIcon name="alarm" /></span><div className="alarm-copy"><strong>{displayTime(alarm.time, data.settings.timeFormat)}</strong><span>{alarm.label} · Repeats daily</span></div><label className="switch"><input type="checkbox" checked={alarm.enabled} onChange={(event) => setData((current) => ({ ...current, alarms: current.alarms.map((item) => item.id === alarm.id ? { ...item, enabled: event.target.checked } : item) }))} /><span /></label><button type="button" className="icon-button destructive" aria-label={`Delete ${alarm.label}`} onClick={() => setData((current) => ({ ...current, alarms: current.alarms.filter((item) => item.id !== alarm.id) }))}><SmartIcon name="trash" size={17} /></button></div>) : <EmptyState title="No alarms set" text="Create a daily alarm to get started." action={<button type="button" className="button button-primary" onClick={() => actions.openCreate("alarm")}>Set an alarm</button>} />}</Card>
       <p className="platform-note">Alarms can notify you while this app is open. Browser and operating-system background restrictions may prevent alarms after the app is closed.</p>
     </>
   );
@@ -886,6 +882,7 @@ export function SettingsPage() {
         <Card className="settings-card">
           <div className="section-heading"><div><p className="eyebrow">YOUR DAILY WINDOW</p><h3>Productivity</h3></div></div>
           <div className="form-grid">
+            <label className="field-label">Time format<select value={data.settings.timeFormat} onChange={(event) => { const timeFormat = event.currentTarget.value; if (timeFormat === "12h" || timeFormat === "24h") updateSettings({ timeFormat }); }}><option value="12h">12-hour · 1:30 PM</option><option value="24h">24-hour · 13:30</option></select><span className="field-help">Changes display only; alarms remain accurately scheduled.</span></label>
             <label className="field-label">Day starts at<input type="time" value={data.settings.dayStart} onChange={(event) => { if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(event.target.value)) updateSettings({ dayStart: event.target.value }); }} /></label>
             <label className="field-label">Day ends at<input type="time" value={data.settings.dayEnd} onChange={(event) => { if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(event.target.value)) updateSettings({ dayEnd: event.target.value }); }} /></label>
             <label className="field-label">Focus minutes<input key={data.settings.focusDurationMinutes} type="number" min={5} max={120} defaultValue={data.settings.focusDurationMinutes} onBlur={(event) => saveMinutes(event.currentTarget.value, 5, 120, data.settings.focusDurationMinutes, "focusDurationMinutes", event.currentTarget)} /></label>

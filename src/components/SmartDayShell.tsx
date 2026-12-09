@@ -13,7 +13,7 @@ import {
   type Routine,
   type Task,
 } from "../lib/smartday";
-import { dateKey, makeId } from "../lib/smartdayUtils";
+import { dateKey, displayTime, makeId } from "../lib/smartdayUtils";
 import { useSmartDay } from "../lib/useSmartDay";
 
 export type CreateKind = "task" | "reminder" | "alarm" | "habit" | "routine";
@@ -119,7 +119,7 @@ export default function SmartDayShell() {
       }
       for (const alarm of data.alarms) {
         if (!settings.dailyAlarmsEnabled || !alarm.enabled || !scheduledNow(alarm.time)) continue;
-        due.push({ id: `alarm:${alarm.id}:${today}`, title: alarm.label || "Smart Day alarm", body: `It's ${alarm.time}.` });
+        due.push({ id: `alarm:${alarm.id}:${today}`, title: alarm.label || "Smart Day alarm", body: `It's ${displayTime(alarm.time, settings.timeFormat)}.` });
       }
       const fresh = due.filter((item) => !data.handledAlerts.includes(item.id));
       if (!fresh.length) return;
@@ -160,6 +160,7 @@ export default function SmartDayShell() {
     settings.alarmSound,
     settings.alarmSoundEnabled,
     settings.alarmVibrationEnabled,
+    settings.timeFormat,
   ]);
 
   useEffect(() => {
@@ -223,7 +224,11 @@ export default function SmartDayShell() {
       </aside>
 
       <div className="app-column">
-        <header className="topbar">
+        <header className={`topbar${location.pathname === "/" ? " home-topbar" : ""}`}>
+          {location.pathname === "/" && <NavLink to="/" className="mobile-home-brand" aria-label="Smart Day home">
+            <span className="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4.5 12.5 5 4.5L20 6.5" /></svg></span>
+            <span><strong>Smart Day</strong><small>Plan · Focus · Achieve</small></span>
+          </NavLink>}
           <div className="topbar-title">
             <p>{now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
             <h1>{location.pathname === "/" ? `${now.getHours() < 12 ? "Good morning" : now.getHours() < 17 ? "Good afternoon" : now.getHours() < 21 ? "Good evening" : "Good night"}${firstName ? `, ${firstName}` : ""}` : title}</h1>
@@ -251,13 +256,13 @@ export default function SmartDayShell() {
       )}
 
       <nav className="mobile-tabs" aria-label="Main navigation">
-        <MobileLink to="/" label="Home" icon="home" active={selectedTab === "home"} />
+        <MobileLink to="/" label="Today" icon="home" active={selectedTab === "home"} />
         <MobileLink to="/calendar" label="Calendar" icon="calendar" active={selectedTab === "calendar"} />
         <button type="button" className={`mobile-tab mobile-add ${quickOpen ? "active" : ""}`} onClick={() => setQuickOpen((open) => !open)} aria-label="Quick actions" aria-expanded={quickOpen} aria-controls="mobile-quick-actions">
           <SmartIcon name={quickOpen ? "close" : "plus"} size={24} />
         </button>
-        <MobileLink to="/stats" label="Stats" icon="stats" active={selectedTab === "stats"} />
-        <MobileLink to="/settings" label="Settings" icon="settings" active={selectedTab === "settings"} />
+        <MobileLink to="/stats" label="Insights" icon="stats" active={selectedTab === "stats"} />
+        <MobileLink to="/settings" label="Profile" icon="user" active={selectedTab === "settings"} />
       </nav>
 
       {quickOpen && (
