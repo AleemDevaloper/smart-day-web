@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { AppDataProvider } from "./lib/smartday";
 import { getLocalAccount, hasLocalSession } from "./lib/account";
+import { getCloudSession, clearCloudSession } from "./lib/cloudApi";
+import { useSmartDay } from "./lib/useSmartDay";
 import SmartDayShell from "./components/SmartDayShell";
 import Account from "./pages/Account";
 import AccountStart from "./pages/AccountStart";
@@ -45,19 +47,21 @@ export default function App() {
           <Route path="/welcome" element={<AccountStart />} />
           <Route path="/login" element={<Account mode="login" />} />
           <Route path="/signup" element={<Account mode="signup" />} />
-          <Route element={<RequireLocalSession />}>
-            <Route element={<SmartDayShell />}>
-              <Route index element={<HomePage />} />
-              <Route path="tasks" element={<TasksPage />} />
-              <Route path="calendar" element={<CalendarPage />} />
-              <Route path="stats" element={<StatsPage />} />
-              <Route path="focus" element={<FocusPage />} />
-              <Route path="habits" element={<HabitsPage />} />
-              <Route path="routines" element={<RoutinesPage />} />
-              <Route path="reminders" element={<RemindersPage />} />
-              <Route path="alarms" element={<AlarmsPage />} />
-              <Route path="categories" element={<CategoriesPage />} />
-              <Route path="settings" element={<SettingsPage />} />
+          <Route element={<RequireAppSession />}>
+            <Route element={<RequireStorageReady />}>
+              <Route element={<SmartDayShell />}>
+                <Route index element={<HomePage />} />
+                <Route path="tasks" element={<TasksPage />} />
+                <Route path="calendar" element={<CalendarPage />} />
+                <Route path="stats" element={<StatsPage />} />
+                <Route path="focus" element={<FocusPage />} />
+                <Route path="habits" element={<HabitsPage />} />
+                <Route path="routines" element={<RoutinesPage />} />
+                <Route path="reminders" element={<RemindersPage />} />
+                <Route path="alarms" element={<AlarmsPage />} />
+                <Route path="categories" element={<CategoriesPage />} />
+                <Route path="settings" element={<SettingsPage />} />
+              </Route>
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -67,8 +71,50 @@ export default function App() {
   );
 }
 
-function RequireLocalSession() {
+function RequireAppSession() {
   const account = getLocalAccount();
-  if (!hasLocalSession()) return <Navigate to={account ? "/login" : "/welcome"} replace />;
+  if (!hasLocalSession() && !getCloudSession()) {
+    return <Navigate to={account ? "/login" : "/welcome"} replace />;
+  }
   return <Outlet />;
+}
+
+function RequireStorageReady() {
+  const { storageReady, storageStatus, storageError, storageMode, switchStorageMode } = useSmartDay();
+  const [message, setMessage] = useState("");
+
+  if (storageReady) return <Outlet />;
+  const needsLogin = storageMode === "database" && !getCloudSession();
+  if (!needsLogin && (storageStatus === "loading" || storageStatus === "syncing")) {
+    return (
+      <main className="loading-screen" role="status" aria-live="polite">
+        <span className="loading-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m4.5 12.5 5 4.5L20 6.5" /></svg></span>
+        <strong>Smart Day</strong>
+        <span className="loading-caption">Loading your saved day…</span>
+        <span className="loading-track"><span /></span>
+      </main>
+    );
+  }
+
+  return (
+    <main className="auth-page">
+      <section className="auth-card" role="alert">
+        <div className="auth-brand"><span className="auth-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m4.5 12.5 5 4.5L20 6.5" /></svg></span><span><strong>Smart Day</strong><small>Storage needs attention</small></span></div>
+        <h1>Could not load your saved day.</h1>
+        <p className="muted">{storageError || "Database storage is unavailable."}</p>
+        {message && <p className="auth-error" role="status">{message}</p>}
+        <div className="auth-actions">
+          <button type="button" className="button button-primary" onClick={() => {
+            clearCloudSession();
+            void switchStorageMode("local").catch((reason: unknown) => setMessage(reason instanceof Error ? reason.message : "Could not switch to local storage."));
+          }}>Use local storage</button>
+          <button type="button" className="button button-secondary" onClick={() => {
+            clearCloudSession();
+            window.location.assign("/login?account=database");
+          }}>Sign in to database account</button>
+        </div>
+        <p className="auth-privacy">Your browser copy remains available if you switch to local storage.</p>
+      </section>
+    </main>
+  );
 }

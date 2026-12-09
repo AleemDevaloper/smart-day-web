@@ -4,6 +4,7 @@ import InstallButton from "./InstallButton";
 import { SmartIcon, type SmartIconName } from "./SmartIcon";
 import { registerServiceWorker, showSystemNotification } from "../lib/notify";
 import { getLocalAccount } from "../lib/account";
+import { getCloudSession } from "../lib/cloudApi";
 import { smartDayAlarmSound } from "../lib/sound";
 import {
   type Alarm,
@@ -67,10 +68,10 @@ function scheduledNow(time: string, leadMinutes = 0) {
 type DueAlert = { id: string; title: string; body: string; rings?: boolean };
 
 export default function SmartDayShell() {
-  const { data, setData, storageError } = useSmartDay();
+  const { data, setData, storageError, storageMode, storageStatus } = useSmartDay();
   const location = useLocation();
   const navigate = useNavigate();
-  const [account] = useState(getLocalAccount);
+  const account = getCloudSession()?.user ?? getLocalAccount();
   const [modal, setModal] = useState<ModalState>(null);
   const [quickOpen, setQuickOpen] = useState(false);
   const [notice, setNotice] = useState("");
@@ -210,7 +211,7 @@ export default function SmartDayShell() {
           <SidebarLink to="/categories" label="Categories" icon="category" />
         </nav>
         <div className="sidebar-bottom">
-          <div className="local-note"><span className="online-dot" />Stored on this device</div>
+          <div className="local-note"><span className="online-dot" />{storageMode === "database" ? storageStatus === "syncing" ? "Syncing to database…" : "Saved to database" : "Stored on this device"}</div>
           <SidebarLink to="/settings" label="Settings" icon="settings" />
         </div>
       </aside>

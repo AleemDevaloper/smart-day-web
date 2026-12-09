@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Navigate, Link } from "react-router-dom";
 import { SmartIcon } from "../components/SmartIcon";
 import { getLocalAccount, hasLocalSession } from "../lib/account";
+import { getCloudSession } from "../lib/cloudApi";
 import { smartDayAlarmSound } from "../lib/sound";
 import { markIntroSeen, seenIntro } from "../lib/storage";
 import { useSmartDay } from "../lib/useSmartDay";
@@ -30,10 +31,11 @@ const welcomePages = [
 export default function AccountStart() {
   const { setData } = useSmartDay();
   const account = getLocalAccount();
+  const cloudSession = getCloudSession();
   const [step, setStep] = useState(0);
   const [introComplete, setIntroComplete] = useState(() => seenIntro() || Boolean(account));
   const [notificationMessage, setNotificationMessage] = useState("");
-  if (hasLocalSession()) return <Navigate to="/" replace />;
+  if (hasLocalSession() || cloudSession) return <Navigate to="/" replace />;
 
   const finishIntro = () => {
     smartDayAlarmSound.unlock();
@@ -94,7 +96,7 @@ export default function AccountStart() {
           <>
             <p className="auth-eyebrow">YOUR DAY, ON YOUR DEVICE</p>
             <h1 id="auth-start-title">{account ? "Welcome back." : "Make today count."}</h1>
-            <p className="auth-description">{account ? "Log in to your local account to continue." : "Create a local account or log in to continue. Your tasks and profile stay in this browser."}</p>
+            <p className="auth-description">{account ? "Log in to your local account, or choose a database account to sync between devices." : "Create a local account for this device or a database account that can sync between devices."}</p>
             <div className="auth-actions">
               {account ? (
                 <Link className="button button-primary" to="/login">Log in</Link>
@@ -105,7 +107,7 @@ export default function AccountStart() {
                 </>
               )}
             </div>
-            <p className="auth-privacy">This account is device-only. It does not sync to other devices or use a server.</p>
+            <p className="auth-privacy">Local accounts stay on this device. Database accounts use the Smart Day backend; choose your storage mode later in Settings.</p>
           </>
         )}
       </section>
