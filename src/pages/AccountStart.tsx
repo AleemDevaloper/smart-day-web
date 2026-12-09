@@ -107,7 +107,7 @@ export default function AccountStart() {
                 </>
               )}
             </div>
-            <p className="auth-privacy">Local accounts stay on this device. Database accounts use the Smart Day backend; choose your storage mode later in Settings.</p>
+            <p className="auth-privacy">Local accounts stay on this device. Database accounts use Supabase; choose your storage mode later in Settings.</p>
           </>
         )}
       </section>

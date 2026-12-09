@@ -1,0 +1,16 @@
+project_id = "smart-day-web"
+
+[functions.assistant-chat]
+verify_jwt = true
+
+[functions.push-vapid-key]
+verify_jwt = false
+
+[functions.push-sync]
+verify_jwt = false
+
+[functions.push-unsubscribe]
+verify_jwt = false
+
+[functions.push-dispatch]
+verify_jwt = false

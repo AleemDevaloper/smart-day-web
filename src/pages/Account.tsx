@@ -92,7 +92,7 @@ export default function Account({ mode }: { mode: "login" | "signup" }) {
           <h1 id="account-title">{isSignup ? "Start a fresh day." : "Pick up where you left off."}</h1>
           <p className="muted">
             {accountType === "database"
-              ? "Your account is secured by the Smart Day server. Choose database storage in Settings to sync your tasks across devices."
+              ? "Your account is secured by Supabase. Choose database storage in Settings to sync your tasks across devices."
               : "Your account and tasks stay in this browser. It does not sync to other devices or use a server. Anyone with access to this browser profile can access its local data."}
           </p>
           <div className="segmented-control auth-storage-choice" aria-label="Account type">
