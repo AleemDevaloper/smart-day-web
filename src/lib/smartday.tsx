@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { DataContext } from "./smartdayContext";
 import type { CloudConflictChoice, StorageMode, StorageStatus } from "./smartdayContext";
+import type { ThemePresetId } from "./themePresets";
 import { defaultSettings, normalizeSettings } from "./smartdayUtils";
 import { getCloudSession, loadCloudData, saveCloudData } from "./cloudApi";
 
@@ -85,9 +86,11 @@ export interface Project {
 }
 
 export interface AppSettings {
-  theme: "dark" | "light" | "system";
+  theme: "dark" | "light" | "system" | "mixed";
+  themePreset: ThemePresetId | "custom";
   themeStyle: "glass" | "mixed" | "simple";
   accentColor: string;
+  dashboardBackground: string | null;
   notificationsEnabled: boolean;
   taskAlarmsEnabled: boolean;
   reminderAlarmsEnabled: boolean;

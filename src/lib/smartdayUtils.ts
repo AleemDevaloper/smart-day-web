@@ -2,8 +2,10 @@ import type { AppSettings } from "./smartday";
 
 export const defaultSettings: AppSettings = {
   theme: "dark",
+  themePreset: "smart-day-classic",
   themeStyle: "glass",
   accentColor: "#0AF272",
+  dashboardBackground: null,
   notificationsEnabled: false,
   taskAlarmsEnabled: true,
   reminderAlarmsEnabled: true,
@@ -37,11 +39,26 @@ export function normalizeSettings(value: unknown): AppSettings {
   const settings = isRecord(value) ? value : {};
   const profile = isRecord(settings.userProfile) ? settings.userProfile : null;
   const accentColor = settings.accentColor;
+  const themePreset = settings.themePreset;
+  const knownPreset = themePreset === "midnight-plum" ||
+    themePreset === "emerald-flow" ||
+    themePreset === "garden-light" ||
+    themePreset === "warm-minimal" ||
+    themePreset === "midnight-focus" ||
+    themePreset === "aurora-focus" ||
+    themePreset === "smart-day-classic";
+  const dashboardBackground = settings.dashboardBackground;
   return {
     ...defaultSettings,
-    theme: settings.theme === "light" || settings.theme === "system" ? settings.theme : "dark",
+    theme: settings.theme === "light" || settings.theme === "system" || settings.theme === "mixed" ? settings.theme : "dark",
+    themePreset: knownPreset ? themePreset : "custom",
     themeStyle: settings.themeStyle === "mixed" || settings.themeStyle === "simple" ? settings.themeStyle : "glass",
     accentColor: typeof accentColor === "string" && /^#[\da-f]{6}$/i.test(accentColor) ? accentColor : defaultSettings.accentColor,
+    dashboardBackground: typeof dashboardBackground === "string" &&
+      dashboardBackground.length <= 800_000 &&
+      /^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(dashboardBackground)
+      ? dashboardBackground
+      : null,
     notificationsEnabled: typeof settings.notificationsEnabled === "boolean" ? settings.notificationsEnabled : false,
     taskAlarmsEnabled: typeof settings.taskAlarmsEnabled === "boolean" ? settings.taskAlarmsEnabled : defaultSettings.taskAlarmsEnabled,
     reminderAlarmsEnabled: typeof settings.reminderAlarmsEnabled === "boolean" ? settings.reminderAlarmsEnabled : defaultSettings.reminderAlarmsEnabled,

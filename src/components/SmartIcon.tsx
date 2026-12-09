@@ -5,7 +5,7 @@ export type SmartIconName =
   | "reminder" | "alarm" | "category" | "search" | "plus" | "check" | "chevron-left"
   | "chevron-right" | "edit" | "trash" | "close" | "play" | "pause" | "download"
   | "sun" | "moon" | "bell" | "user" | "clock" | "sparkles" | "more" | "folder"
-  | "arrow-up" | "arrow-down" | "logout" | "menu";
+  | "arrow-up" | "arrow-down" | "logout" | "menu" | "mic";
 
 const paths: Record<SmartIconName, string> = {
   home: "M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z",
@@ -42,6 +42,7 @@ const paths: Record<SmartIconName, string> = {
   "arrow-down": "M12 5v14m7-7-7 7-7-7",
   logout: "M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7",
   menu: "M4 6h16M4 12h16M4 18h16",
+  mic: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zm7 10a7 7 0 0 1-14 0m7 7v3m-4 0h8",
 };
 
 export function SmartIcon({ name, size = 20, ...props }: SVGProps<SVGSVGElement> & { name: SmartIconName; size?: number }) {

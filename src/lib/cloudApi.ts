@@ -121,6 +121,20 @@ export function deleteCloudData(token: string): Promise<{ message: string }> {
   return request("/smartday-data", { method: "DELETE", token });
 }
 
+export type AssistantMessage = { role: "user" | "assistant"; content: string };
+
+export function sendAssistantMessage(
+  token: string,
+  messages: AssistantMessage[],
+  context?: string,
+): Promise<{ reply: string }> {
+  return request("/assistant/chat", {
+    method: "POST",
+    token,
+    body: { messages, ...(context ? { context } : {}) },
+  });
+}
+
 export async function revokeCloudSession(): Promise<void> {
   const session = getCloudSession();
   try {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useOutletContext } from "react-router-dom";
 import InstallButton from "../components/InstallButton";
 import { SmartIcon } from "../components/SmartIcon";
@@ -16,6 +16,7 @@ import { smartDayAlarmSound } from "../lib/sound";
 import { deleteCloudData, getCloudSession, revokeCloudSession } from "../lib/cloudApi";
 import type { CloudConflictChoice, StorageMode } from "../lib/smartdayContext";
 import { useSmartDay } from "../lib/useSmartDay";
+import { themePresets } from "../lib/themePresets";
 import type { PageActions } from "../components/SmartDayShell";
 
 const priorityColors: Record<Priority, string> = {
@@ -39,8 +40,37 @@ function PageIntro({ eyebrow, title, description, action }: { eyebrow?: string; 
   );
 }
 
-function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`surface-card ${className}`}>{children}</section>;
+function Card({ children, className = "", style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+  return <section className={`surface-card ${className}`} style={style}>{children}</section>;
+}
+
+async function encodeDashboardImage(file: File): Promise<string> {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    throw new Error("Choose a JPG, PNG, or WebP image.");
+  }
+  if (file.size > 12_000_000) throw new Error("Choose an image smaller than 12 MB.");
+
+  const imageUrl = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = imageUrl;
+    await image.decode();
+    const scale = Math.min(1, 1800 / image.width, 1200 / image.height);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("This browser could not process the selected image.");
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const encoded = canvas.toDataURL("image/webp", 0.78);
+    if (!encoded.startsWith("data:image/webp;base64,")) {
+      throw new Error("This browser cannot encode a WebP image. Try another browser.");
+    }
+    if (encoded.length > 700_000) throw new Error("That image is too large after compression. Choose a smaller image.");
+    return encoded;
+  } finally {
+    URL.revokeObjectURL(imageUrl);
+  }
 }
 
 function StatCard({ label, value, detail, icon, tone = "green" }: { label: string; value: string | number; detail: string; icon: "tasks" | "focus" | "habit" | "stats"; tone?: string }) {
@@ -166,7 +196,12 @@ export function HomePage() {
       </div>
 
       <div className="home-grid">
-        <Card className="day-progress-card">
+        <Card
+          className={`day-progress-card${data.settings.dashboardBackground ? " has-dashboard-background" : ""}`}
+          style={data.settings.dashboardBackground ? {
+            backgroundImage: `linear-gradient(112deg, rgba(10, 16, 25, .92), rgba(13, 20, 32, .7)), url("${data.settings.dashboardBackground}")`,
+          } : undefined}
+        >
           <div className="progress-card-head"><div><span className="eyebrow accent-text">{Math.round(dayProgress * 100)}% OF DAY</span><strong className="digital-time">{now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</strong><span className="muted">{Math.floor(minutesLeft / 60)}h {minutesLeft % 60}m remaining</span></div><ProgressRing value={dayProgress} label={`${Math.round(dayProgress * 100)}%`} sublabel="today" /></div>
           <div className="task-progress"><div className="progress-label"><span>Tasks completed</span><strong>{completed}/{todayTasks.length}</strong></div><div className="progress-track"><span style={{ width: `${todayTasks.length ? completed / todayTasks.length * 100 : 0}%` }} /></div></div>
           <div className="progress-foot"><span><strong>{completed}</strong> completed</span><span><strong>{open.length}</strong> remaining</span><span><strong>{displayTime(data.settings.dayEnd)}</strong> day ends</span></div>
@@ -517,11 +552,25 @@ export function SettingsPage() {
   const [storageBusy, setStorageBusy] = useState(false);
   const [storageMessage, setStorageMessage] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
+  const backgroundInput = useRef<HTMLInputElement>(null);
+  const [backgroundMessage, setBackgroundMessage] = useState("");
   const cloudSession = getCloudSession();
   const account = cloudSession?.user ?? getLocalAccount();
   const browserPermission = "Notification" in window ? Notification.permission : "unsupported";
   const browserNotificationsActive = data.settings.notificationsEnabled && browserPermission === "granted";
   const updateSettings = (partial: Partial<AppData["settings"]>) => setData((current) => ({ ...current, settings: { ...current.settings, ...partial } }));
+  const selectDashboardBackground = async (file?: File) => {
+    if (!file) return;
+    try {
+      const dashboardBackground = await encodeDashboardImage(file);
+      updateSettings({ dashboardBackground });
+      setBackgroundMessage("Dashboard background saved.");
+    } catch (reason) {
+      setBackgroundMessage(reason instanceof Error ? reason.message : "The selected image could not be saved.");
+    } finally {
+      if (backgroundInput.current) backgroundInput.current.value = "";
+    }
+  };
   const chooseStorage = async (mode: StorageMode, choice?: CloudConflictChoice) => {
     if (mode === "database" && !cloudSession) {
       navigate("/login?account=database");
@@ -720,7 +769,63 @@ export function SettingsPage() {
           {storageMessage && <p className="settings-message" role="status">{storageMessage}</p>}
         </Card>
 
-        <Card className="settings-card"><div className="section-heading"><div><p className="eyebrow">MAKE IT COMFORTABLE</p><h3>Appearance</h3></div></div><div className="setting-block"><span className="setting-label">Color theme</span><div className="segmented-control three"><button type="button" className={data.settings.theme === "dark" ? "selected" : ""} onClick={() => updateSettings({ theme: "dark" })}><SmartIcon name="moon" size={15} />Dark</button><button type="button" className={data.settings.theme === "light" ? "selected" : ""} onClick={() => updateSettings({ theme: "light" })}><SmartIcon name="sun" size={15} />Light</button><button type="button" className={data.settings.theme === "system" ? "selected" : ""} onClick={() => updateSettings({ theme: "system" })}>System</button></div></div><div className="setting-block"><span className="setting-label">Surface style</span><div className="segmented-control three">{(["glass", "mixed", "simple"] as const).map((style) => <button type="button" key={style} className={data.settings.themeStyle === style ? "selected" : ""} onClick={() => updateSettings({ themeStyle: style })}>{style[0].toUpperCase() + style.slice(1)}</button>)}</div></div><div className="setting-block"><span className="setting-label">Accent color</span><div className="accent-picker">{["#0AF272", "#4D9FFF", "#9B7BFF", "#FF9F4D", "#FF5D5D", "#2DD4BF"].map((color) => <button type="button" key={color} aria-label={`Set accent ${color}`} aria-pressed={data.settings.accentColor === color} className={data.settings.accentColor === color ? "selected" : ""} style={{ background: color }} onClick={() => updateSettings({ accentColor: color })} />)}</div></div><label className="check-field"><input type="checkbox" checked={data.settings.compactMode} onChange={(event) => updateSettings({ compactMode: event.target.checked })} /><span>Compact task rows</span></label><label className="check-field"><input type="checkbox" checked={data.settings.largeText} onChange={(event) => updateSettings({ largeText: event.target.checked })} /><span>Larger interface text</span></label></Card>
+        <Card className="settings-card appearance-card">
+          <div className="section-heading"><div><p className="eyebrow">MAKE IT COMFORTABLE</p><h3>Appearance</h3></div></div>
+          <div className="setting-block">
+            <span className="setting-label">Color mode</span>
+            <div className="theme-mode-picker" role="group" aria-label="Color mode">
+              {([
+                { value: "dark", label: "Dark", icon: "moon" },
+                { value: "light", label: "Light", icon: "sun" },
+                { value: "system", label: "System", icon: "settings" },
+                { value: "mixed", label: "Mixed", icon: "sparkles" },
+              ] as const).map((option) => (
+                <button type="button" key={option.value} className={data.settings.theme === option.value ? "selected" : ""} aria-pressed={data.settings.theme === option.value} onClick={() => updateSettings({ theme: option.value, themePreset: "custom" })}>
+                  <SmartIcon name={option.icon} size={16} />{option.label}
+                </button>
+              ))}
+            </div>
+            <span className="field-help">System follows your device. Mixed pairs a light canvas with deep, contrasting cards.</span>
+          </div>
+          <div className="setting-block">
+            <span className="setting-label">Design collections</span>
+            <p className="field-help">Choose a complete palette inspired by your Smart Day mobile designs.</p>
+            <div className="theme-carousel" aria-label="Choose a design theme">
+              {themePresets.map((preset) => (
+                <button type="button" key={preset.id} className={`theme-preview${data.settings.themePreset === preset.id ? " selected" : ""}`} aria-pressed={data.settings.themePreset === preset.id} onClick={() => updateSettings({ theme: preset.theme, themePreset: preset.id, accentColor: preset.accentColor })}>
+                  <span className="theme-preview-image"><img src={preset.image} alt="" loading="lazy" /><i style={{ background: preset.accentColor }} /></span>
+                  <strong>{preset.name}</strong>
+                  <small>{preset.description}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="setting-block">
+            <span className="setting-label">Surface finish</span>
+            <div className="segmented-control three">{([{ value: "glass", label: "Glass" }, { value: "mixed", label: "Layered" }, { value: "simple", label: "Simple" }] as const).map((style) => <button type="button" key={style.value} className={data.settings.themeStyle === style.value ? "selected" : ""} onClick={() => updateSettings({ themeStyle: style.value })}>{style.label}</button>)}</div>
+          </div>
+          <div className="setting-block">
+            <span className="setting-label">Accent color</span>
+            <div className="accent-picker">{["#0AF272", "#4D9FFF", "#9B7BFF", "#FF9F4D", "#FF5D5D", "#2DD4BF", "#C084FC", "#B56D4D"].map((color) => <button type="button" key={color} aria-label={`Set accent ${color}`} aria-pressed={data.settings.accentColor === color} className={data.settings.accentColor === color ? "selected" : ""} style={{ background: color }} onClick={() => updateSettings({ accentColor: color, themePreset: "custom" })} />)}</div>
+          </div>
+          <label className="check-field"><input type="checkbox" checked={data.settings.compactMode} onChange={(event) => updateSettings({ compactMode: event.target.checked })} /><span>Compact task rows</span></label>
+          <label className="check-field"><input type="checkbox" checked={data.settings.largeText} onChange={(event) => updateSettings({ largeText: event.target.checked })} /><span>Larger interface text</span></label>
+        </Card>
+
+        <Card className="settings-card dashboard-background-card">
+          <div className="section-heading"><div><p className="eyebrow">SET THE SCENE</p><h3>Dashboard background</h3></div><span className="permission-badge">Home screen</span></div>
+          <p className="muted">Choose an image for the main time-and-progress card on your home screen. Images are resized and compressed before saving.</p>
+          <div className={`background-preview${data.settings.dashboardBackground ? " has-image" : ""}`} style={data.settings.dashboardBackground ? { backgroundImage: `linear-gradient(100deg, rgba(10, 16, 25, .78), rgba(13, 20, 32, .25)), url("${data.settings.dashboardBackground}")` } : undefined}>
+            <span><SmartIcon name="clock" size={17} />{data.settings.dashboardBackground ? "Your dashboard image is active" : "Your time card preview"}</span>
+            <strong>Make space for what matters.</strong>
+          </div>
+          <div className="settings-actions">
+            <button type="button" className="button button-secondary" onClick={() => backgroundInput.current?.click()}><SmartIcon name="folder" />Choose an image</button>
+            {data.settings.dashboardBackground && <button type="button" className="button button-quiet" onClick={() => { updateSettings({ dashboardBackground: null }); setBackgroundMessage("Dashboard background removed."); }}>Remove image</button>}
+            <input ref={backgroundInput} className="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => void selectDashboardBackground(event.target.files?.[0])} />
+          </div>
+          {backgroundMessage && <p className="settings-message" role="status">{backgroundMessage}</p>}
+        </Card>
 
         <Card className="settings-card">
           <div className="section-heading"><div><p className="eyebrow">YOUR DAILY WINDOW</p><h3>Productivity</h3></div></div>

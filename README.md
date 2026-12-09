@@ -19,6 +19,12 @@ Onboarding has three skippable pages. Browser notification permission is request
 
 Alarm settings let you enable or disable task alarms, scheduled reminders, and daily alarms separately, choose a tone, and control alarm sound and vibration. Use the preview button to hear the selected tone. Browser notifications are an optional, separate setting.
 
+## Themes and AI assistant
+
+Settings includes Dark, Light, System, and Mixed color modes plus a scrollable theme gallery based on the supplied mobile design references. You can also choose a compressed image for the home screen's time-and-progress card.
+
+The Smart Day assistant is available to signed-in database accounts. Its Laravel endpoint calls OpenRouter without exposing provider credentials to the browser. Set `OPENROUTER_API_KEY` as a secret environment variable in Laravel Cloud (or locally in the ignored `backend/.env`) and set `OPENROUTER_MODEL=openai/gpt-oss-20b:free`. Free model availability, rate limits, and terms may change. The optional “Include today's task titles and habits” toggle shares only that limited summary; otherwise, planner data is not added to the AI request. Voice input and read-aloud use browser speech features and require your explicit interaction.
+
 ## Run the Laravel API locally
 
 Requirements: PHP 8.3+, Composer, and MySQL 8+.
@@ -63,7 +69,7 @@ The Laravel API is in `backend/` and is already pushed to the `main` branch of t
 3. Use a supported PHP runtime (the project requires PHP 8.3+). For this API-only Laravel app, set the build command to `composer install --no-dev --optimize-autoloader && php artisan optimize`; frontend assets are built separately by Vercel.
 4. Set the deploy command to `php artisan migrate --force`.
 5. From the environment infrastructure canvas, **Add database** → create or attach a **Laravel MySQL** database in the same region as the app, and attach it to the environment. Laravel Cloud injects `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD`; redeploy after attaching the database.
-6. Configure environment variables: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` (the Cloud domain), `CORS_ALLOWED_ORIGINS=https://smart-day-web.vercel.app`, and `SANCTUM_TOKEN_EXPIRATION=43200`. Set a valid `APP_KEY` (Laravel Cloud may generate one; otherwise generate with `php artisan key:generate --show`). Do not put database credentials in Git.
+6. Configure environment variables: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` (the Cloud domain), `CORS_ALLOWED_ORIGINS=https://smart-day-web.vercel.app`, and `SANCTUM_TOKEN_EXPIRATION=43200`. Set `OPENROUTER_API_KEY` as a secret in Cloud and `OPENROUTER_MODEL=openai/gpt-oss-20b:free`. Set a valid `APP_KEY` (Laravel Cloud may generate one; otherwise generate with `php artisan key:generate --show`). Do not put API keys or database credentials in Git.
 7. Deploy, then confirm the Cloud environment is healthy at `/up`. Laravel Cloud enables push-to-deploy by default, so pushes to the configured Git branch deploy automatically.
 8. In Vercel project settings, set `VITE_API_BASE_URL=https://<your-laravel-cloud-domain>/api/v1` for Production and redeploy the frontend. Add your exact Vercel/custom domain to `CORS_ALLOWED_ORIGINS`; do not use `*`.
 

@@ -5,6 +5,7 @@ import { getLocalAccount, hasLocalSession } from "./lib/account";
 import { getCloudSession, clearCloudSession } from "./lib/cloudApi";
 import { useSmartDay } from "./lib/useSmartDay";
 import SmartDayShell from "./components/SmartDayShell";
+import AssistantPage from "./pages/AssistantPage";
 import Account from "./pages/Account";
 import AccountStart from "./pages/AccountStart";
 import {
@@ -55,6 +56,7 @@ export default function App() {
                 <Route path="calendar" element={<CalendarPage />} />
                 <Route path="stats" element={<StatsPage />} />
                 <Route path="focus" element={<FocusPage />} />
+                <Route path="assistant" element={<AssistantPage />} />
                 <Route path="habits" element={<HabitsPage />} />
                 <Route path="routines" element={<RoutinesPage />} />
                 <Route path="reminders" element={<RemindersPage />} />

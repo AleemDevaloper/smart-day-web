@@ -32,6 +32,7 @@ const primaryLinks: { to: string; label: string; icon: SmartIconName }[] = [
   { to: "/calendar", label: "Calendar", icon: "calendar" },
   { to: "/stats", label: "Analytics", icon: "stats" },
   { to: "/focus", label: "Focus", icon: "focus" },
+  { to: "/assistant", label: "Smart assistant", icon: "sparkles" },
 ];
 
 const moduleLinks: { to: string; label: string; icon: SmartIconName }[] = [
@@ -47,6 +48,7 @@ const pageTitles: Record<string, string> = {
   "/calendar": "Calendar",
   "/stats": "Analytics",
   "/focus": "Focus mode",
+  "/assistant": "Smart assistant",
   "/habits": "Habits",
   "/routines": "Routines",
   "/reminders": "Reminders",
@@ -175,8 +177,12 @@ export default function SmartDayShell() {
   const themeStyle = settings.themeStyle;
   const shellStyle = { "--accent": settings.accentColor } as CSSProperties;
 
-  const handleQuickAction = (kind: CreateKind | "focus" | "tasks") => {
+  const handleQuickAction = (kind: CreateKind | "focus" | "tasks" | "assistant") => {
     setQuickOpen(false);
+    if (kind === "assistant") {
+      navigate("/assistant");
+      return;
+    }
     if (kind === "focus" || kind === "tasks") {
       navigate(`/${kind}`);
       return;
@@ -197,7 +203,7 @@ export default function SmartDayShell() {
   };
 
   return (
-    <div className={`app-shell ${dark ? "theme-dark" : "theme-light"} style-${themeStyle}${settings.compactMode ? " compact-mode" : ""}${settings.largeText ? " large-text" : ""}`} style={shellStyle} onPointerDownCapture={() => smartDayAlarmSound.unlock()}>
+    <div className={`app-shell ${dark ? "theme-dark" : "theme-light"}${settings.theme === "mixed" ? " theme-mixed" : ""} style-${themeStyle}${settings.compactMode ? " compact-mode" : ""}${settings.largeText ? " large-text" : ""}`} style={shellStyle} onPointerDownCapture={() => smartDayAlarmSound.unlock()}>
       <aside className="sidebar">
         <NavLink to="/" className="brand-lockup" aria-label="Smart Day home">
           <span className="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4.5 12.5 5 4.5L20 6.5" /></svg></span>
@@ -260,6 +266,7 @@ export default function SmartDayShell() {
               <QuickAction icon="habit" label="Habit" onClick={() => handleQuickAction("habit")} />
               <QuickAction icon="routine" label="Routine" onClick={() => handleQuickAction("routine")} />
               <QuickAction icon="focus" label="Focus session" onClick={() => handleQuickAction("focus")} />
+              <QuickAction icon="sparkles" label="AI assistant" onClick={() => handleQuickAction("assistant")} />
             </div>
           </div>
         </div>
