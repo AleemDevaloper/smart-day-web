@@ -1603,6 +1603,12 @@ a {
   color: var(--text);
 }
 
+.top-chat.active {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--border));
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 .icon-button.destructive:hover,
 .destructive {
   color: #f17e82;

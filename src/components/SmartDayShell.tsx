@@ -282,6 +282,9 @@ export default function SmartDayShell() {
             <button type="button" className="icon-button top-search" aria-label="Search tasks" onClick={() => navigate("/tasks")}>
               <SmartIcon name="search" />
             </button>
+            <button type="button" className={`icon-button top-chat${location.pathname === "/messages" ? " active" : ""}`} aria-label="Open people and chats" title="People & chat" onClick={() => navigate("/messages")}>
+              <SmartIcon name="message" />
+            </button>
             <InstallButton />
             <button type="button" className="profile-chip" onClick={() => navigate("/settings")} aria-label="Open profile and settings">
               <span className="avatar">{(displayName.trim()[0] || "S").toUpperCase()}</span>
