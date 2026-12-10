@@ -17,7 +17,7 @@ For local development, copy `.env.example` to `.env.local` and set the Supabase 
 
 1. Create a Supabase project and copy its Project URL and **publishable** API key from the project API settings.
 2. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local` for local development and in the Vercel project environment for Production, Preview, and Development as needed. Redeploy Vercel after changing its variables.
-3. Configure Supabase Auth's Site URL and Redirect URLs. Add `https://smart-day-web.vercel.app/**` and your local Vite origin, such as `http://localhost:5173/**`.
+3. Configure Supabase Auth's Site URL as `https://smart-day-web.vercel.app` and add `https://smart-day-web.vercel.app/auth/callback` to the Redirect URLs allow-list. For local signup testing, also allow your local Vite callback URL, such as `http://localhost:5173/auth/callback`. Production signup confirmations redirect to the Vercel callback, where Supabase JS consumes the returned tokens and verifies the session.
 4. From the repository root, link the Supabase CLI to your project and apply the included database migration:
 
    ```powershell
@@ -29,6 +29,10 @@ For local development, copy `.env.example` to `.env.local` and set the Supabase 
 The migration creates the per-user `smartday_data` JSONB table with row-level security. Users can read and write only their own row. The browser's public key is safe to use only because database access is protected by RLS; never put a Supabase secret/service-role key in Vercel frontend variables.
 
 Supabase sessions persist in the browser, so returning users go directly to the app until they log out. Switching storage copies planner data between the local browser and the signed-in Supabase account; signing out does not delete local planner data. Previous local-only or backend accounts and passwords are not transferred. Create a Supabase account; planner data still in this browser can be copied to it from Settings.
+
+### Confirmation email branding
+
+The Supabase Auth service sends confirmation messages; the app never handles or emails access tokens itself. To brand the message, open **Supabase Dashboard → Authentication → Email Templates → Confirm signup** and use the HTML from [`supabase/templates/confirm-signup.html`](./supabase/templates/confirm-signup.html). Keep `{{ .ConfirmationURL }}` in the button link so Supabase can validate the one-time token before redirecting to the app. Configure a custom SMTP provider under **Authentication → SMTP Settings** to send from your own verified address/domain; without SMTP, Supabase's built-in sender and delivery limits apply. Keep all SMTP credentials in Supabase, never in Vite environment variables.
 
 ## Assistant
 

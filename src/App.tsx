@@ -7,6 +7,7 @@ import SmartDayShell from "./components/SmartDayShell";
 import AssistantPage from "./pages/AssistantPage";
 import Account from "./pages/Account";
 import AccountStart from "./pages/AccountStart";
+import AuthCallback from "./pages/AuthCallback";
 import {
   AlarmsPage,
   CalendarPage,
@@ -49,6 +50,7 @@ export default function App() {
           <Route path="/welcome" element={<AccountStart />} />
           <Route path="/login" element={<Account mode="login" />} />
           <Route path="/signup" element={<Account mode="signup" />} />
+          <Route path="/auth/callback" element={<AuthCallback />} />
           <Route element={<RequireAppSession />}>
             <Route element={<RequireStorageReady />}>
               <Route element={<SmartDayShell />}>

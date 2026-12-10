@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Confirm your Smart Day account</title>
+  </head>
+  <body style="margin:0;padding:0;background:#f2f5fa;font-family:Arial,Helvetica,sans-serif;color:#14202b;">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;">Confirm your email to start planning a calmer, more focused day.</div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f2f5fa;padding:36px 14px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#ffffff;border:1px solid #e3e9f0;border-radius:22px;overflow:hidden;">
+            <tr>
+              <td style="padding:30px 32px 12px;">
+                <table role="presentation" cellspacing="0" cellpadding="0">
+                  <tr>
+                    <td width="42" height="42" align="center" valign="middle" style="width:42px;height:42px;border-radius:13px;background:#e9fff3;color:#0a9c53;font-size:23px;font-weight:bold;">✓</td>
+                    <td style="padding-left:12px;font-size:17px;font-weight:bold;letter-spacing:-.3px;">Smart Day</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:22px 32px 32px;">
+                <p style="margin:0 0 10px;color:#0a9c53;font-size:11px;font-weight:bold;letter-spacing:1.6px;">ONE SMALL STEP</p>
+                <h1 style="margin:0 0 13px;font-size:29px;line-height:1.2;letter-spacing:-1px;">Confirm your email.</h1>
+                <p style="margin:0;color:#586575;font-size:15px;line-height:1.7;">You’re almost ready to make your day your own. Confirm this email address to securely activate your Smart Day account.</p>
+                <table role="presentation" cellspacing="0" cellpadding="0" style="margin:26px 0;">
+                  <tr>
+                    <td align="center" bgcolor="#0a9c53" style="border-radius:11px;">
+                      <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 22px;color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;">Confirm email address</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:0;color:#778393;font-size:12px;line-height:1.7;">This secure confirmation link is single-use. If you didn’t create a Smart Day account, you can safely ignore this email.</p>
+                <p style="margin:22px 0 0;color:#9aa3b0;font-size:11px;line-height:1.6;">If the button doesn’t work, copy and paste this link into your browser:<br><a href="{{ .ConfirmationURL }}" style="color:#0a9c53;word-break:break-all;">{{ .ConfirmationURL }}</a></p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:17px 32px;border-top:1px solid #edf0f4;color:#9aa3b0;font-size:11px;">Plan gently. Focus on what matters. · Smart Day</td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

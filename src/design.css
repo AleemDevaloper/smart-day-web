@@ -4662,6 +4662,81 @@ a {
   font-weight: 700;
 }
 
+.auth-confirmation-sent {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  text-align: center;
+}
+
+.auth-confirmation-sent h2 {
+  margin: 0;
+  color: #e8ecf4;
+  font-size: 22px;
+}
+
+.auth-confirmation-sent > p:not(.auth-eyebrow) {
+  margin: 0 0 6px;
+  color: #a1aabc;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.auth-confirmation-sent .auth-eyebrow {
+  margin: 3px 0 -7px;
+}
+
+.auth-confirmation-sent .button {
+  width: 100%;
+  margin-top: 5px;
+}
+
+.auth-confirmation-icon {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  place-items: center;
+  border: 1px solid rgba(10, 242, 114, 0.25);
+  border-radius: 18px;
+  background: rgba(10, 242, 114, 0.1);
+  color: #0af272;
+}
+
+.auth-confirmation-icon.error {
+  border-color: rgba(255, 137, 140, 0.28);
+  background: rgba(255, 137, 140, 0.1);
+  color: #ff898c;
+}
+
+.auth-confirmation-sent .auth-error {
+  margin: 0;
+}
+
+.auth-switch-link {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.auth-callback-progress {
+  width: 100%;
+  height: 3px;
+  overflow: hidden;
+  margin-top: 22px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.11);
+}
+
+.auth-callback-progress span {
+  display: block;
+  width: 38%;
+  height: 100%;
+  border-radius: inherit;
+  background: #0af272;
+  animation: loading-progress 1.1s ease-in-out infinite;
+}
+
 .local-account-row {
   display: flex;
   align-items: center;

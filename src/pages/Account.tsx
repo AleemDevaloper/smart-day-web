@@ -14,6 +14,7 @@ export default function Account({ mode }: { mode: "login" | "signup" }) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [confirmationSent, setConfirmationSent] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -42,6 +43,10 @@ export default function Account({ mode }: { mode: "login" | "signup" }) {
       const session = isSignup
         ? await registerCloudAccount(name.trim(), email, password)
         : await loginCloudAccount(email, password);
+      if (!session) {
+        setConfirmationSent(true);
+        return;
+      }
       saveCloudSession(session);
       markIntroSeen();
       window.location.assign("/");
@@ -66,7 +71,14 @@ export default function Account({ mode }: { mode: "login" | "signup" }) {
           <p className="muted">
             Sign in with your Supabase account. Your planner can still use local browser storage or database storage; choose in Settings.
           </p>
-          <form className="auth-form" onSubmit={(event) => void submit(event)}>
+          {confirmationSent ? (
+            <div className="auth-confirmation-sent" role="status">
+              <span className="auth-confirmation-icon" aria-hidden="true"><SmartIcon name="bell" size={23} /></span>
+              <h2>Check your email</h2>
+              <p>We sent a confirmation link if this address can be registered. Open it to verify your email and finish signing in.</p>
+              <Link className="button button-primary" to="/login">Go to log in</Link>
+            </div>
+          ) : <form className="auth-form" onSubmit={(event) => void submit(event)}>
             {isSignup && (
               <label>
                 Name
@@ -133,12 +145,12 @@ export default function Account({ mode }: { mode: "login" | "signup" }) {
             <button type="submit" className="button button-primary" disabled={busy}>
               {busy ? "Please wait…" : isSignup ? "Create Supabase account" : "Log in"}
             </button>
-          </form>
-          <p className="auth-switch">
+          </form>}
+          {!confirmationSent && <p className="auth-switch">
             {isSignup
               ? <>Already have an account? <Link to="/login">Log in</Link></>
               : <>New to Smart Day? <Link to="/signup">Create an account</Link></>}
-          </p>
+          </p>}
       </section>
     </main>
   );

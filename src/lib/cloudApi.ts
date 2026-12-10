@@ -92,19 +92,31 @@ export function clearCloudSession(): void {
   });
 }
 
-export async function registerCloudAccount(name: string, email: string, password: string): Promise<CloudSession> {
+export async function completeAuthRedirect(): Promise<CloudSession> {
+  const { data, error } = await getSupabaseClient().auth.getSession();
+  window.history.replaceState({}, document.title, window.location.pathname);
+  if (error) throw error;
+  if (!data.session) {
+    throw new Error("This verification link is invalid or expired. Request a new confirmation email and try again.");
+  }
+
+  const session = sessionToCloudSession(data.session);
+  cacheCloudSession(session);
+  return session;
+}
+
+export async function registerCloudAccount(name: string, email: string, password: string): Promise<CloudSession | null> {
   const { data, error } = await getSupabaseClient().auth.signUp({
     email: email.trim().toLowerCase(),
     password,
     options: {
       data: { name: name.trim() },
-      emailRedirectTo: `${window.location.origin}/login`,
+      emailRedirectTo: import.meta.env.VITE_AUTH_REDIRECT_URL?.trim() ||
+        `${window.location.origin}/auth/callback`,
     },
   });
   if (error) throw error;
-  if (!data.session) {
-    throw new Error("Account created. Confirm your email, then sign in to continue.");
-  }
+  if (!data.session) return null;
 
   return sessionToCloudSession(data.session);
 }
