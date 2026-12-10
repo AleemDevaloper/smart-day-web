@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { AppDataProvider } from "./lib/smartday";
-import { getLocalAccount, hasLocalSession } from "./lib/account";
 import { getCloudSession, clearCloudSession } from "./lib/cloudApi";
 import { useSmartDay } from "./lib/useSmartDay";
 import SmartDayShell from "./components/SmartDayShell";
@@ -26,6 +25,8 @@ export default function App() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    localStorage.removeItem("smartday-local-account");
+    localStorage.removeItem("smartday-local-session");
     const timer = window.setTimeout(() => setReady(true), 420);
     return () => window.clearTimeout(timer);
   }, []);
@@ -74,10 +75,7 @@ export default function App() {
 }
 
 function RequireAppSession() {
-  const account = getLocalAccount();
-  if (!hasLocalSession() && !getCloudSession()) {
-    return <Navigate to={account ? "/login" : "/welcome"} replace />;
-  }
+  if (!getCloudSession()) return <Navigate to="/welcome" replace />;
   return <Outlet />;
 }
 
@@ -107,15 +105,14 @@ function RequireStorageReady() {
         {message && <p className="auth-error" role="status">{message}</p>}
         <div className="auth-actions">
           <button type="button" className="button button-primary" onClick={() => {
-            clearCloudSession();
-            void switchStorageMode("local").catch((reason: unknown) => setMessage(reason instanceof Error ? reason.message : "Could not switch to local storage."));
-          }}>Use local storage</button>
+            void switchStorageMode("local", "use-local").catch((reason: unknown) => setMessage(reason instanceof Error ? reason.message : "Could not switch to local storage."));
+          }}>Use this browser's saved copy</button>
           <button type="button" className="button button-secondary" onClick={() => {
             clearCloudSession();
-            window.location.assign("/login?account=database");
+            window.location.assign("/login");
           }}>Sign in to database account</button>
         </div>
-        <p className="auth-privacy">Your browser copy remains available if you switch to local storage.</p>
+        <p className="auth-privacy">Switching uses the existing local browser copy and keeps your Supabase account signed in.</p>
       </section>
     </main>
   );

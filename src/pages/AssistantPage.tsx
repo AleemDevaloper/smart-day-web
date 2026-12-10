@@ -224,8 +224,8 @@ export default function AssistantPage() {
         ) : (
           <div className="assistant-signin">
             <p>Sign in to a database account to chat. Your provider key stays on the server.</p>
-            <Link className="button button-primary" to="/login?account=database">Sign in to continue</Link>
-            <Link className="assistant-create-account" to="/signup?account=database">Create a database account</Link>
+            <Link className="button button-primary" to="/login">Sign in to continue</Link>
+            <Link className="assistant-create-account" to="/signup">Create an account</Link>
           </div>
         )}
       </section>

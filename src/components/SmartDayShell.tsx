@@ -3,7 +3,6 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import InstallButton from "./InstallButton";
 import { SmartIcon, type SmartIconName } from "./SmartIcon";
 import { registerServiceWorker, showSystemNotification } from "../lib/notify";
-import { getLocalAccount } from "../lib/account";
 import { getCloudSession, syncWebPushSchedule } from "../lib/cloudApi";
 import { smartDayAlarmSound } from "../lib/sound";
 import { buildWebPushSchedule } from "../lib/webPush";
@@ -74,7 +73,7 @@ export default function SmartDayShell() {
   const { data, setData, storageError, storageMode, storageStatus } = useSmartDay();
   const location = useLocation();
   const navigate = useNavigate();
-  const account = getCloudSession()?.user ?? getLocalAccount();
+  const account = getCloudSession()?.user;
   const [modal, setModal] = useState<ModalState>(null);
   const [quickOpen, setQuickOpen] = useState(false);
   const [notice, setNotice] = useState("");

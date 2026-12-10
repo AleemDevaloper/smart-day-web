@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEven
 import { Link, useNavigate, useOutletContext } from "react-router-dom";
 import InstallButton from "../components/InstallButton";
 import { SmartIcon } from "../components/SmartIcon";
-import { deleteLocalAccount, getLocalAccount, logoutLocalAccount } from "../lib/account";
 import {
   type AppData,
   type Category,
@@ -739,7 +738,7 @@ export function SettingsPage() {
   const backgroundInput = useRef<HTMLInputElement>(null);
   const [backgroundMessage, setBackgroundMessage] = useState("");
   const cloudSession = getCloudSession();
-  const account = cloudSession?.user ?? getLocalAccount();
+  const account = cloudSession?.user;
   const browserPermission = "Notification" in window ? Notification.permission : "unsupported";
   const browserNotificationsActive = data.settings.notificationsEnabled && browserPermission === "granted";
   const updateSettings = (partial: Partial<AppData["settings"]>) => setData((current) => ({ ...current, settings: { ...current.settings, ...partial } }));
@@ -771,7 +770,7 @@ export function SettingsPage() {
   };
   const chooseStorage = async (mode: StorageMode, choice?: CloudConflictChoice) => {
     if (mode === "database" && !cloudSession) {
-      navigate("/login?account=database");
+      navigate("/login");
       return;
     }
     setStorageBusy(true);
@@ -808,8 +807,6 @@ export function SettingsPage() {
         console.error("Could not revoke the remote access token.", reason);
         setStorageMessage("Signed out locally; the server session could not be revoked because the API is unreachable.");
       }
-    } else {
-      logoutLocalAccount();
     }
     navigate("/welcome", { replace: true });
   };
@@ -923,7 +920,6 @@ export function SettingsPage() {
     }
     localStorage.removeItem("smartday-v2-web");
     localStorage.removeItem("hasSeenGetStarted");
-    deleteLocalAccount();
     window.location.reload();
   };
 
@@ -974,16 +970,16 @@ export function SettingsPage() {
         </div>
       } />
       <div className="settings-layout">
-        <Card className="settings-card"><div className="section-heading"><div><p className="eyebrow">YOUR DETAILS</p><h3>Profile</h3></div></div><div className="local-account-row"><div><span className="field-help">{cloudSession ? "Database account" : "Local account · this device"}</span><strong>{account?.name}</strong><span className="muted">{account?.email}</span></div><button type="button" className="button button-quiet" onClick={() => void signOut()}>Log out</button></div><form className="data-form" onSubmit={saveProfile}><label className="field-label">Name<input name="name" defaultValue={data.settings.userProfile?.name ?? account?.name ?? ""} placeholder="How should we greet you?" required maxLength={70} /></label><label className="field-label">Email <span className="field-help">Optional · stored with app data</span><input name="email" type="email" defaultValue={data.settings.userProfile?.email ?? account?.email ?? ""} placeholder="you@example.com" /></label><label className="field-label">About you<textarea name="bio" defaultValue={data.settings.userProfile?.bio ?? ""} rows={2} placeholder="A short note to yourself" maxLength={240} /></label><button type="submit" className="button button-primary">Save profile</button></form>{storageMessage && <p className="settings-message" role="status">{storageMessage}</p>}</Card>
+        <Card className="settings-card"><div className="section-heading"><div><p className="eyebrow">YOUR DETAILS</p><h3>Profile</h3></div></div><div className="local-account-row"><div><span className="field-help">Supabase account</span><strong>{account?.name}</strong><span className="muted">{account?.email}</span></div><button type="button" className="button button-quiet" onClick={() => void signOut()}>Log out</button></div><form className="data-form" onSubmit={saveProfile}><label className="field-label">Name<input name="name" defaultValue={data.settings.userProfile?.name ?? account?.name ?? ""} placeholder="How should we greet you?" required maxLength={70} /></label><label className="field-label">Email <span className="field-help">Optional · stored with app data</span><input name="email" type="email" defaultValue={data.settings.userProfile?.email ?? account?.email ?? ""} placeholder="you@example.com" /></label><label className="field-label">About you<textarea name="bio" defaultValue={data.settings.userProfile?.bio ?? ""} rows={2} placeholder="A short note to yourself" maxLength={240} /></label><button type="submit" className="button button-primary">Save profile</button></form>{storageMessage && <p className="settings-message" role="status">{storageMessage}</p>}</Card>
 
         <Card className="settings-card">
           <div className="section-heading"><div><p className="eyebrow">YOUR DATA, YOUR CHOICE</p><h3>Storage</h3></div><span className={`permission-badge ${storageMode === "database" ? "enabled" : ""}`}>{storageMode === "database" ? storageStatus === "syncing" ? "Syncing" : "Database" : "This device"}</span></div>
-          <p className="muted">Choose where tasks and all other Smart Day data are saved. Switching copies your current data safely. When both copies contain data, you will choose which one to keep. Database storage requires an online account and internet connection.</p>
+          <p className="muted">Sign in with your Supabase account, then choose where planner data is saved. Local storage stays on this device and works offline; database storage syncs to your account when connected. Switching copies your current data safely. When both copies contain data, you will choose which one to keep.</p>
           <div className="storage-choice">
             <label className={`storage-option${storageMode === "local" ? " selected" : ""}`}><input type="radio" name="storage-mode" value="local" checked={storageMode === "local"} disabled={storageBusy} onChange={() => void chooseStorage("local")} /><span><strong>Local storage</strong><small>Private to this browser and device. Works offline.</small></span></label>
             <label className={`storage-option${storageMode === "database" ? " selected" : ""}`}><input type="radio" name="storage-mode" value="database" checked={storageMode === "database"} disabled={storageBusy} onChange={() => void chooseStorage("database")} /><span><strong>Database storage</strong><small>Backed up to your account and available across signed-in devices.</small></span></label>
           </div>
-          {!cloudSession && <p className="storage-account-link"><Link to="/login?account=database">Log in to a database account</Link> or <Link to="/signup?account=database">create one</Link> to enable database storage.</p>}
+          {!cloudSession && <p className="storage-account-link"><Link to="/login">Log in to your Supabase account</Link> or <Link to="/signup">create one</Link> to enable database storage.</p>}
           {storageMessage && <p className="settings-message" role="status">{storageMessage}</p>}
         </Card>
 

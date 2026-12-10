@@ -98,7 +98,7 @@ export async function registerCloudAccount(name: string, email: string, password
     password,
     options: {
       data: { name: name.trim() },
-      emailRedirectTo: `${window.location.origin}/login?account=database`,
+      emailRedirectTo: `${window.location.origin}/login`,
     },
   });
   if (error) throw error;

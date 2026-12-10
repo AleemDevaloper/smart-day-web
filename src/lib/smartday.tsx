@@ -308,7 +308,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       if (storageMode === "database") {
         let localData = readStoredData().data;
         const session = getCloudSession();
-        if (session) {
+        if (session && choice !== "use-local") {
           const remoteData = await loadCloudData(session.token);
           if (remoteData !== null) localData = normalizeAppData(remoteData);
         }

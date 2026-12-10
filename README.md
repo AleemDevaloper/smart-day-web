@@ -1,6 +1,6 @@
 # Smart Day Web
 
-Smart Day is a responsive, installable task and routine planner built with React, TypeScript, and Vite. Supabase provides optional database accounts, cloud sync, assistant functions, and background Web Push. Local storage remains available and works offline.
+Smart Day is a responsive, installable task and routine planner built with React, TypeScript, and Vite. Supabase provides user accounts, optional cloud sync, assistant functions, and background Web Push. After signing in, users can choose local browser storage or database storage; local storage works offline.
 
 ## Run locally
 
@@ -11,7 +11,7 @@ npm run dev
 
 Run `npm run build` for a production build and `npm run lint` for lint checks.
 
-Copy `.env.example` to `.env.local` and set the Supabase project URL and publishable key to enable database accounts. The app can still run in local-storage mode without Supabase configuration.
+Copy `.env.example` to `.env.local` and set the Supabase project URL and publishable key. Supabase sign-in is required to use the app; choose local or database storage independently in Settings.
 
 ## Connect Supabase
 
@@ -23,12 +23,12 @@ Copy `.env.example` to `.env.local` and set the Supabase project URL and publish
    ```powershell
    npx supabase login
    npx supabase link --project-ref <your-project-ref>
-   npx supabase db push
+   npx supabase db push --remote
    ```
 
 The migration creates the per-user `smartday_data` JSONB table with row-level security. Users can read and write only their own row. The browser's public key is safe to use only because database access is protected by RLS; never put a Supabase secret/service-role key in Vercel frontend variables.
 
-Local accounts and local planner data continue to work without Supabase. Switching to Database storage copies the local dataset to the signed-in Supabase account; switching back keeps a local copy. Existing backend accounts and passwords are not transferred. Create a new Supabase account; any planner data still in this browser can be copied to it from Settings.
+Supabase sessions persist in the browser, so returning users go directly to the app until they log out. Switching storage copies planner data between the local browser and the signed-in Supabase account; signing out does not delete local planner data. Previous local-only or backend accounts and passwords are not transferred. Create a Supabase account; planner data still in this browser can be copied to it from Settings.
 
 ## Assistant
 

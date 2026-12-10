@@ -5,7 +5,7 @@ import InstallButton from "../components/InstallButton";
 import { Glow, MainHeading } from "../components/ui";
 import { useAlarms } from "../context/AlarmContext";
 import { disableDailyReminder, enableDailyReminder } from "../lib/alarms";
-import { getLocalAccount, logoutLocalAccount } from "../lib/account";
+import { getCloudSession, revokeCloudSession } from "../lib/cloudApi";
 import { getSettings } from "../lib/storage";
 import { formatWhen } from "../lib/time";
 
@@ -14,7 +14,16 @@ export default function Profile() {
   const { permission, enableAlerts, testAlarm, upcoming, notices, iosNeedsInstall, primeSound } = useAlarms();
   const [settings, setLocal] = useState(getSettings);
   const [message, setMessage] = useState("");
-  const account = getLocalAccount();
+  const account = getCloudSession()?.user;
+
+  const signOut = async () => {
+    try {
+      await revokeCloudSession();
+      navigate("/welcome", { replace: true });
+    } catch (reason) {
+      setMessage(reason instanceof Error ? reason.message : "Could not sign out.");
+    }
+  };
 
   const turnOn = async () => {
     primeSound();
@@ -40,24 +49,16 @@ export default function Profile() {
       <div className="scroll">
         <Glow />
         <article className="panel account-panel">
-          <h2>Local profile</h2>
+          <h2>Supabase account</h2>
           {account ? (
             <>
               <p><strong>{account.name}</strong><br /><span className="muted">{account.email}</span></p>
-              <p className="muted">This profile exists only in this browser. It does not sync or provide server-backed account security.</p>
-              <button
-                type="button"
-                className="ghost wide"
-                onClick={() => {
-                  logoutLocalAccount();
-                  navigate("/login", { replace: true });
-                }}
-              >
+              <button type="button" className="ghost wide" onClick={() => void signOut()}>
                 Log out
               </button>
             </>
           ) : (
-            <p className="muted">No local profile is set up. <Link to="/signup">Create one on this device</Link>.</p>
+            <p className="muted">Sign in to your <Link to="/login">Supabase account</Link>.</p>
           )}
         </article>
 

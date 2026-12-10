@@ -3,7 +3,7 @@ import type { AppData } from "./smartday";
 
 export type StorageMode = "local" | "database";
 export type StorageStatus = "ready" | "loading" | "syncing" | "synced" | "error";
-export type CloudConflictChoice = "use-cloud" | "replace-cloud";
+export type CloudConflictChoice = "use-cloud" | "replace-cloud" | "use-local";
 
 export interface DataContextValue {
   data: AppData;

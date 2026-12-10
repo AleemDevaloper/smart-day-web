@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Navigate, Link } from "react-router-dom";
 import { SmartIcon } from "../components/SmartIcon";
-import { getLocalAccount, hasLocalSession } from "../lib/account";
 import { getCloudSession } from "../lib/cloudApi";
 import { smartDayAlarmSound } from "../lib/sound";
 import { markIntroSeen, seenIntro } from "../lib/storage";
@@ -30,12 +29,11 @@ const welcomePages = [
 
 export default function AccountStart() {
   const { setData } = useSmartDay();
-  const account = getLocalAccount();
   const cloudSession = getCloudSession();
   const [step, setStep] = useState(0);
-  const [introComplete, setIntroComplete] = useState(() => seenIntro() || Boolean(account));
+  const [introComplete, setIntroComplete] = useState(seenIntro);
   const [notificationMessage, setNotificationMessage] = useState("");
-  if (hasLocalSession() || cloudSession) return <Navigate to="/" replace />;
+  if (cloudSession) return <Navigate to="/" replace />;
 
   const finishIntro = () => {
     smartDayAlarmSound.unlock();
@@ -76,7 +74,7 @@ export default function AccountStart() {
           </span>
           <span><strong>Smart Day</strong><small>Own your day</small></span>
         </div>
-        {!introComplete && !account ? (
+        {!introComplete ? (
           <>
             <div className="onboarding-top"><p className="auth-eyebrow">WELCOME TO SMART DAY · {String(step + 1).padStart(2, "0")} / 03</p><button type="button" className="onboarding-skip" onClick={finishIntro}>Skip</button></div>
             <div className="onboarding-visual"><SmartIcon name={welcomePages[step].icon} size={38} /></div>
@@ -94,20 +92,14 @@ export default function AccountStart() {
           </>
         ) : (
           <>
-            <p className="auth-eyebrow">YOUR DAY, ON YOUR DEVICE</p>
-            <h1 id="auth-start-title">{account ? "Welcome back." : "Make today count."}</h1>
-            <p className="auth-description">{account ? "Log in to your local account, or choose a database account to sync between devices." : "Create a local account for this device or a database account that can sync between devices."}</p>
+            <p className="auth-eyebrow">YOUR DAY, YOUR CHOICE</p>
+            <h1 id="auth-start-title">Make today count.</h1>
+            <p className="auth-description">Sign in with your Supabase account. In Settings, choose whether your planner data stays on this device or syncs to your database.</p>
             <div className="auth-actions">
-              {account ? (
-                <Link className="button button-primary" to="/login">Log in</Link>
-              ) : (
-                <>
-                  <Link className="button button-primary" to="/signup">Create account</Link>
-                  <Link className="button button-secondary" to="/login">Log in</Link>
-                </>
-              )}
+              <Link className="button button-primary" to="/signup">Create account</Link>
+              <Link className="button button-secondary" to="/login">Log in</Link>
             </div>
-            <p className="auth-privacy">Local accounts stay on this device. Database accounts use Supabase; choose your storage mode later in Settings.</p>
+            <p className="auth-privacy">Your Supabase session is remembered on this device. You can log out at any time in Settings.</p>
           </>
         )}
       </section>
