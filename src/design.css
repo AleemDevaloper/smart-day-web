@@ -4606,6 +4606,37 @@ a {
   color: #e8ecf4;
 }
 
+.auth-password-field {
+  position: relative;
+  display: block;
+}
+
+.auth-password-field input {
+  padding-right: 48px;
+}
+
+.auth-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #8994a6;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.auth-password-toggle:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #e8ecf4;
+}
+
 .auth-form > .button {
   width: 100%;
   margin-top: 3px;

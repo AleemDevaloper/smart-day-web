@@ -5,7 +5,7 @@ export type SmartIconName =
   | "reminder" | "alarm" | "category" | "search" | "plus" | "check" | "chevron-left"
   | "chevron-right" | "edit" | "trash" | "close" | "play" | "pause" | "download"
   | "sun" | "moon" | "bell" | "user" | "clock" | "sparkles" | "more" | "folder"
-  | "arrow-up" | "arrow-down" | "logout" | "menu" | "mic";
+  | "arrow-up" | "arrow-down" | "logout" | "menu" | "mic" | "eye" | "eye-off";
 
 const paths: Record<SmartIconName, string> = {
   home: "M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z",
@@ -43,6 +43,8 @@ const paths: Record<SmartIconName, string> = {
   logout: "M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7",
   menu: "M4 6h16M4 12h16M4 18h16",
   mic: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zm7 10a7 7 0 0 1-14 0m7 7v3m-4 0h8",
+  eye: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  "eye-off": "m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.4 15.4 0 0 1-3.1 3.8M6.2 6.2C3.5 8.1 2 12 2 12s3.6 7 10 7a10.7 10.7 0 0 0 4-.8",
 };
 
 export function SmartIcon({ name, size = 20, ...props }: SVGProps<SVGSVGElement> & { name: SmartIconName; size?: number }) {

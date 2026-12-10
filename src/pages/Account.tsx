@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
+import { SmartIcon } from "../components/SmartIcon";
 import { getCloudSession, loginCloudAccount, registerCloudAccount, saveCloudSession } from "../lib/cloudApi";
 import { markIntroSeen } from "../lib/storage";
 import { smartDayAlarmSound } from "../lib/sound";
@@ -11,6 +12,8 @@ export default function Account({ mode }: { mode: "login" | "signup" }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -82,26 +85,48 @@ export default function Account({ mode }: { mode: "login" | "signup" }) {
             </label>
             <label>
               Password
-              <input
-                type="password"
-                autoComplete={isSignup ? "new-password" : "current-password"}
-                minLength={8}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-              />
+              <span className="auth-password-field">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  autoComplete={isSignup ? "new-password" : "current-password"}
+                  minLength={8}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  className="auth-password-toggle"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword((visible) => !visible)}
+                >
+                  <SmartIcon name={showPassword ? "eye-off" : "eye"} size={19} />
+                </button>
+              </span>
             </label>
             {isSignup && (
               <label>
                 Confirm password
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={8}
-                  value={confirmPassword}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                  required
-                />
+                <span className="auth-password-field">
+                  <input
+                    type={showConfirmPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    minLength={8}
+                    value={confirmPassword}
+                    onChange={(event) => setConfirmPassword(event.target.value)}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="auth-password-toggle"
+                    aria-label={showConfirmPassword ? "Hide confirmation password" : "Show confirmation password"}
+                    aria-pressed={showConfirmPassword}
+                    onClick={() => setShowConfirmPassword((visible) => !visible)}
+                  >
+                    <SmartIcon name={showConfirmPassword ? "eye-off" : "eye"} size={19} />
+                  </button>
+                </span>
               </label>
             )}
             {error && <p className="auth-error" role="alert">{error}</p>}
