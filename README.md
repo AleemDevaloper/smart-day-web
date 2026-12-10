@@ -11,7 +11,7 @@ npm run dev
 
 Run `npm run build` for a production build and `npm run lint` for lint checks.
 
-Copy `.env.example` to `.env.local` and set the Supabase project URL and publishable key. Supabase sign-in is required to use the app; choose local or database storage independently in Settings.
+For local development, copy `.env.example` to `.env.local` and set the Supabase project URL and publishable key. Production builds load `.env.production`; Vercel environment variables can override those public values. Supabase sign-in is required to use the app; choose local or database storage independently in Settings.
 
 ## Connect Supabase
 
