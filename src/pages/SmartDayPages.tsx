@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useOutletContext } from "react-router-dom";
 import InstallButton from "../components/InstallButton";
+import ProfileAvatar from "../components/ProfileAvatar";
 import { SmartIcon } from "../components/SmartIcon";
 import {
   type AppData,
@@ -12,7 +13,17 @@ import {
 } from "../lib/smartday";
 import { dateKey, displayTime, greetingForHour, habitStreak, makeId, normalizeSettings } from "../lib/smartdayUtils";
 import { smartDayAlarmSound } from "../lib/sound";
-import { deleteCloudData, getCloudSession, revokeCloudSession } from "../lib/cloudApi";
+import {
+  deleteCloudData,
+  getCloudSession,
+  loadMyPublicProfile,
+  profileAvatarPresets,
+  revokeCloudSession,
+  saveMyPublicProfile,
+  uploadMyProfileAvatar,
+  type ProfileAvatarPreset,
+  type PublicProfile,
+} from "../lib/cloudApi";
 import { disableWebPush, enableWebPush } from "../lib/webPush";
 import type { CloudConflictChoice, StorageMode } from "../lib/smartdayContext";
 import { useSmartDay } from "../lib/useSmartDay";
@@ -735,13 +746,39 @@ export function SettingsPage() {
   const [storageBusy, setStorageBusy] = useState(false);
   const [storageMessage, setStorageMessage] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
+  const avatarInput = useRef<HTMLInputElement>(null);
   const backgroundInput = useRef<HTMLInputElement>(null);
   const [backgroundMessage, setBackgroundMessage] = useState("");
+  const [publicProfile, setPublicProfile] = useState<PublicProfile | null>(null);
+  const [profileAvatarPreset, setProfileAvatarPreset] = useState<ProfileAvatarPreset>("sparkle");
+  const [profileAvatarPath, setProfileAvatarPath] = useState<string | null>(null);
+  const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
+  const [profileAvatarBusy, setProfileAvatarBusy] = useState(false);
+  const [profileLoaded, setProfileLoaded] = useState(false);
   const cloudSession = getCloudSession();
   const account = cloudSession?.user;
   const browserPermission = "Notification" in window ? Notification.permission : "unsupported";
   const browserNotificationsActive = data.settings.notificationsEnabled && browserPermission === "granted";
   const updateSettings = (partial: Partial<AppData["settings"]>) => setData((current) => ({ ...current, settings: { ...current.settings, ...partial } }));
+
+  useEffect(() => {
+    let active = true;
+    void loadMyPublicProfile().then((profile) => {
+      if (!active) return;
+      setPublicProfile(profile);
+      setProfileAvatarPreset(profile.avatarPreset);
+      setProfileAvatarPath(profile.avatarPath);
+      setProfileAvatarUrl(profile.avatarUrl);
+      setProfileLoaded(true);
+    }).catch((reason: unknown) => {
+      if (!active) return;
+      console.error("Could not load the public Smart Day profile.", reason);
+      setMessage(reason instanceof Error ? reason.message : "The public profile could not be loaded.");
+      setProfileLoaded(true);
+    });
+    return () => { active = false; };
+  }, []);
+
   const saveSettings = async () => {
     setSettingsSaving(true);
     setSettingsSaveMessage("");
@@ -923,7 +960,7 @@ export function SettingsPage() {
     window.location.reload();
   };
 
-  const saveProfile = (event: FormEvent<HTMLFormElement>) => {
+  const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const name = String(form.get("name") ?? "").trim();
@@ -931,8 +968,66 @@ export function SettingsPage() {
       setMessage("Enter your name before saving your profile.");
       return;
     }
-    updateSettings({ userProfile: { name, email: String(form.get("email") ?? "").trim(), bio: String(form.get("bio") ?? "").trim() } });
-    setMessage("Profile saved.");
+    const email = String(form.get("email") ?? "").trim();
+    const bio = String(form.get("bio") ?? "").trim();
+    setProfileAvatarBusy(true);
+    setMessage("");
+    try {
+      const saved = await saveMyPublicProfile({
+        displayName: name,
+        about: bio,
+        avatarPreset: profileAvatarPreset,
+        avatarPath: profileAvatarPath,
+      });
+      setPublicProfile(saved);
+      setProfileAvatarPreset(saved.avatarPreset);
+      setProfileAvatarPath(saved.avatarPath);
+      setProfileAvatarUrl(saved.avatarUrl);
+      updateSettings({ userProfile: { name, email, bio } });
+      setMessage("Profile saved. Your name and About text are visible to signed-in users.");
+    } catch (reason) {
+      console.error("Could not save the public Smart Day profile.", reason);
+      setMessage(reason instanceof Error ? reason.message : "The profile could not be saved.");
+    } finally {
+      setProfileAvatarBusy(false);
+    }
+  };
+
+  const uploadProfileImage = async (file?: File) => {
+    if (!file) return;
+    const form = avatarInput.current?.form;
+    if (!form) return;
+    const values = new FormData(form);
+    const name = String(values.get("name") ?? "").trim();
+    if (!name) {
+      setMessage("Enter your name before uploading a profile image.");
+      if (avatarInput.current) avatarInput.current.value = "";
+      return;
+    }
+    const bio = String(values.get("bio") ?? "").trim();
+    const email = String(values.get("email") ?? "").trim();
+    setProfileAvatarBusy(true);
+    setMessage("");
+    try {
+      const saved = await uploadMyProfileAvatar(file, {
+        displayName: name,
+        about: bio,
+        avatarPreset: profileAvatarPreset,
+        avatarPath: profileAvatarPath,
+      });
+      setPublicProfile(saved);
+      setProfileAvatarPreset(saved.avatarPreset);
+      setProfileAvatarPath(saved.avatarPath);
+      setProfileAvatarUrl(saved.avatarUrl);
+      updateSettings({ userProfile: { name, email, bio } });
+      setMessage("Profile image uploaded.");
+    } catch (reason) {
+      console.error("Could not upload the profile image.", reason);
+      setMessage(reason instanceof Error ? reason.message : "The profile image could not be uploaded.");
+    } finally {
+      setProfileAvatarBusy(false);
+      if (avatarInput.current) avatarInput.current.value = "";
+    }
   };
 
   const toggleNotifications = () => {
@@ -970,7 +1065,61 @@ export function SettingsPage() {
         </div>
       } />
       <div className="settings-layout">
-        <Card className="settings-card"><div className="section-heading"><div><p className="eyebrow">YOUR DETAILS</p><h3>Profile</h3></div></div><div className="local-account-row"><div><span className="field-help">Supabase account</span><strong>{account?.name}</strong><span className="muted">{account?.email}</span></div><button type="button" className="button button-quiet" onClick={() => void signOut()}>Log out</button></div><form className="data-form" onSubmit={saveProfile}><label className="field-label">Name<input name="name" defaultValue={data.settings.userProfile?.name ?? account?.name ?? ""} placeholder="How should we greet you?" required maxLength={70} /></label><label className="field-label">Email <span className="field-help">Optional · stored with app data</span><input name="email" type="email" defaultValue={data.settings.userProfile?.email ?? account?.email ?? ""} placeholder="you@example.com" /></label><label className="field-label">About you<textarea name="bio" defaultValue={data.settings.userProfile?.bio ?? ""} rows={2} placeholder="A short note to yourself" maxLength={240} /></label><button type="submit" className="button button-primary">Save profile</button></form>{storageMessage && <p className="settings-message" role="status">{storageMessage}</p>}</Card>
+        <Card className="settings-card">
+          <div className="section-heading"><div><p className="eyebrow">YOUR DETAILS</p><h3>Profile</h3></div></div>
+          <div className="local-account-row">
+            <div><span className="field-help">Supabase account</span><strong>{account?.name}</strong><span className="muted">{account?.email}</span></div>
+            <button type="button" className="button button-quiet" onClick={() => void signOut()}>Log out</button>
+          </div>
+          <form className="data-form" onSubmit={(event) => void saveProfile(event)}>
+            <div className="profile-avatar-editor">
+              <ProfileAvatar
+                name={publicProfile?.displayName ?? data.settings.userProfile?.name ?? account?.name ?? "Smart Day user"}
+                preset={profileAvatarPreset}
+                imageUrl={profileAvatarUrl}
+                className="profile-avatar-large"
+              />
+              <div className="profile-avatar-options">
+                <span className="field-help">Choose an avatar</span>
+                <div className="avatar-preset-grid" aria-label="Choose a profile avatar">
+                  {(Object.keys(profileAvatarPresets) as ProfileAvatarPreset[]).map((preset) => (
+                    <button
+                      type="button"
+                      key={preset}
+                      className={`avatar-preset${profileAvatarPreset === preset && !profileAvatarPath ? " selected" : ""}`}
+                      aria-label={`Use ${preset} avatar`}
+                      aria-pressed={profileAvatarPreset === preset && !profileAvatarPath}
+                      disabled={profileAvatarBusy || !profileLoaded}
+                      onClick={() => {
+                        setProfileAvatarPreset(preset);
+                        setProfileAvatarPath(null);
+                        setProfileAvatarUrl(null);
+                      }}
+                    >{profileAvatarPresets[preset]}</button>
+                  ))}
+                </div>
+                <label className={`button button-secondary profile-upload-button${profileAvatarBusy || !profileLoaded ? " disabled" : ""}`}>
+                  <SmartIcon name="download" size={16} />{profileAvatarBusy ? "Saving…" : "Upload image"}
+                  <input
+                    ref={avatarInput}
+                    className="visually-hidden"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    disabled={profileAvatarBusy || !profileLoaded}
+                    onChange={(event) => void uploadProfileImage(event.target.files?.[0])}
+                  />
+                </label>
+                <span className="field-help">JPG, PNG, or WebP · up to 2 MB</span>
+              </div>
+            </div>
+            <label className="field-label">Name<input name="name" defaultValue={data.settings.userProfile?.name ?? account?.name ?? ""} placeholder="How should we greet you?" required maxLength={70} /></label>
+            <label className="field-label">Email <span className="field-help">Optional · private to your account</span><input name="email" type="email" defaultValue={data.settings.userProfile?.email ?? account?.email ?? ""} placeholder="you@example.com" /></label>
+            <label className="field-label">About you<textarea name="bio" defaultValue={data.settings.userProfile?.bio ?? ""} rows={2} placeholder="A short note about yourself" maxLength={240} /></label>
+            <p className="profile-privacy-note">Your name, About text, and chosen profile image can be seen by signed-in Smart Day users. Your email and planner data stay private.</p>
+            <button type="submit" className="button button-primary" disabled={profileAvatarBusy || !profileLoaded}>{profileAvatarBusy ? "Saving…" : "Save profile"}</button>
+          </form>
+          {message && <p className="settings-message" role="status">{message}</p>}
+        </Card>
 
         <Card className="settings-card">
           <div className="section-heading"><div><p className="eyebrow">YOUR DATA, YOUR CHOICE</p><h3>Storage</h3></div><span className={`permission-badge ${storageMode === "database" ? "enabled" : ""}`}>{storageMode === "database" ? storageStatus === "syncing" ? "Syncing" : "Database" : "This device"}</span></div>

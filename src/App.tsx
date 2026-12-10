@@ -5,6 +5,7 @@ import { getCloudSession, clearCloudSession } from "./lib/cloudApi";
 import { useSmartDay } from "./lib/useSmartDay";
 import SmartDayShell from "./components/SmartDayShell";
 import AssistantPage from "./pages/AssistantPage";
+import ChatPage from "./pages/ChatPage";
 import Account from "./pages/Account";
 import AccountStart from "./pages/AccountStart";
 import AuthCallback from "./pages/AuthCallback";
@@ -52,6 +53,7 @@ export default function App() {
                 <Route path="calendar" element={<CalendarPage />} />
                 <Route path="stats" element={<StatsPage />} />
                 <Route path="focus" element={<FocusPage />} />
+                <Route path="messages" element={<ChatPage />} />
                 <Route path="assistant" element={<AssistantPage />} />
                 <Route path="habits" element={<HabitsPage />} />
                 <Route path="routines" element={<RoutinesPage />} />

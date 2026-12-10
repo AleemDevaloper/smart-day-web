@@ -32,6 +32,7 @@ const primaryLinks: { to: string; label: string; icon: SmartIconName }[] = [
   { to: "/calendar", label: "Calendar", icon: "calendar" },
   { to: "/stats", label: "Analytics", icon: "stats" },
   { to: "/focus", label: "Focus", icon: "focus" },
+  { to: "/messages", label: "People & chat", icon: "message" },
   { to: "/assistant", label: "Smart assistant", icon: "sparkles" },
 ];
 
@@ -48,6 +49,7 @@ const pageTitles: Record<string, string> = {
   "/calendar": "Calendar",
   "/stats": "Analytics",
   "/focus": "Focus mode",
+  "/messages": "People & chat",
   "/assistant": "Smart assistant",
   "/habits": "Habits",
   "/routines": "Routines",
@@ -221,10 +223,10 @@ export default function SmartDayShell() {
   const themeStyle = settings.themeStyle;
   const shellStyle = { "--accent": settings.accentColor } as CSSProperties;
 
-  const handleQuickAction = (kind: CreateKind | "focus" | "tasks" | "assistant") => {
+  const handleQuickAction = (kind: CreateKind | "focus" | "tasks" | "assistant" | "messages") => {
     setQuickOpen(false);
-    if (kind === "assistant") {
-      navigate("/assistant");
+    if (kind === "assistant" || kind === "messages") {
+      navigate(`/${kind}`);
       return;
     }
     if (kind === "focus" || kind === "tasks") {
@@ -312,7 +314,7 @@ export default function SmartDayShell() {
         <div className="quick-layer" role="presentation" onClick={() => setQuickOpen(false)}>
           <div id="mobile-quick-actions" className="quick-sheet" role="dialog" aria-modal="true" aria-label="Quick actions" onClick={(event) => event.stopPropagation()}>
             <div className="quick-handle" />
-            <div className="quick-heading"><h2>Quick actions</h2><p>Choose what you want to add.</p></div>
+            <div className="quick-heading"><h2>Quick actions</h2><p>Add something or open a shortcut.</p></div>
             <div className="quick-grid">
               <QuickAction icon="tasks" label="New task" onClick={() => handleQuickAction("task")} />
               <QuickAction icon="reminder" label="Reminder" onClick={() => handleQuickAction("reminder")} />
@@ -320,6 +322,7 @@ export default function SmartDayShell() {
               <QuickAction icon="habit" label="Habit" onClick={() => handleQuickAction("habit")} />
               <QuickAction icon="routine" label="Routine" onClick={() => handleQuickAction("routine")} />
               <QuickAction icon="focus" label="Focus session" onClick={() => handleQuickAction("focus")} />
+              <QuickAction icon="message" label="People & chat" onClick={() => handleQuickAction("messages")} />
               <QuickAction icon="sparkles" label="AI assistant" onClick={() => handleQuickAction("assistant")} />
             </div>
           </div>

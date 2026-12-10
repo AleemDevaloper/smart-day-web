@@ -16,6 +16,68 @@ export type CloudSession = {
   user: CloudUser;
 };
 
+export const profileAvatarPresets = {
+  sun: "☀️",
+  leaf: "🌿",
+  moon: "🌙",
+  sparkle: "✨",
+  mountain: "⛰️",
+  flower: "🌼",
+} as const;
+
+export type ProfileAvatarPreset = keyof typeof profileAvatarPresets;
+
+export type PublicProfile = {
+  userId: string;
+  displayName: string;
+  about: string;
+  avatarPreset: ProfileAvatarPreset;
+  avatarPath: string | null;
+  avatarUrl: string | null;
+};
+
+export type ChatRequest = {
+  id: string;
+  senderId: string;
+  recipientId: string;
+  status: "pending" | "accepted" | "rejected";
+  createdAt: string;
+  otherProfile: PublicProfile;
+};
+
+export type ChatMessage = {
+  id: string;
+  requestId: string;
+  senderId: string;
+  body: string;
+  createdAt: string;
+};
+
+type PublicProfileRow = {
+  user_id: string;
+  display_name: string;
+  about: string;
+  avatar_preset: ProfileAvatarPreset;
+  avatar_path: string | null;
+};
+
+type ChatRequestRow = {
+  id: string;
+  sender_id: string;
+  recipient_id: string;
+  status: ChatRequest["status"];
+  created_at: string;
+};
+
+type PublicProfileInput = {
+  displayName: string;
+  about: string;
+  avatarPreset: ProfileAvatarPreset;
+  avatarPath: string | null;
+};
+
+const signedAvatarUrlCache = new Map<string, { url: string; expiresAt: number }>();
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -174,6 +236,230 @@ export async function deleteCloudData(_token: string): Promise<{ message: string
     .eq("user_id", userId);
   if (error) throw error;
   return { message: "Smart Day database data deleted." };
+}
+
+async function publicProfileWithAvatar(row: PublicProfileRow): Promise<PublicProfile> {
+  let avatarUrl: string | null = null;
+  if (row.avatar_path) {
+    const cached = signedAvatarUrlCache.get(row.avatar_path);
+    if (cached && cached.expiresAt > Date.now()) {
+      avatarUrl = cached.url;
+    } else {
+      const { data, error } = await getSupabaseClient()
+        .storage
+        .from("profile-avatars")
+        .createSignedUrl(row.avatar_path, 3600);
+      if (error) throw error;
+      avatarUrl = data.signedUrl;
+      signedAvatarUrlCache.set(row.avatar_path, { url: avatarUrl, expiresAt: Date.now() + 55 * 60 * 1000 });
+    }
+  }
+  return {
+    userId: row.user_id,
+    displayName: row.display_name,
+    about: row.about,
+    avatarPreset: row.avatar_preset,
+    avatarPath: row.avatar_path,
+    avatarUrl,
+  };
+}
+
+export async function loadMyPublicProfile(): Promise<PublicProfile> {
+  const userId = await currentUserId();
+  const client = getSupabaseClient();
+  const columns = "user_id, display_name, about, avatar_preset, avatar_path";
+  const { data, error } = await client
+    .from("public_profiles")
+    .select(columns)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+
+  if (data) return publicProfileWithAvatar(data as PublicProfileRow);
+
+  const { data: authData, error: authError } = await client.auth.getUser();
+  if (authError) throw authError;
+  const email = authData.user.email ?? "";
+  const metadataName = authData.user.user_metadata.name;
+  const displayName = typeof metadataName === "string" && metadataName.trim()
+    ? metadataName.trim().slice(0, 70)
+    : (email.split("@")[0] || "Smart Day user").slice(0, 70);
+  const { data: created, error: createError } = await client
+    .from("public_profiles")
+    .upsert({
+      user_id: userId,
+      display_name: displayName,
+      about: "",
+      avatar_preset: "sparkle",
+      avatar_path: null,
+    }, { onConflict: "user_id" })
+    .select(columns)
+    .single();
+  if (createError) throw createError;
+  return publicProfileWithAvatar(created as PublicProfileRow);
+}
+
+export async function saveMyPublicProfile(profile: PublicProfileInput): Promise<PublicProfile> {
+  const userId = await currentUserId();
+  const displayName = profile.displayName.trim();
+  const about = profile.about.trim();
+  if (!displayName || displayName.length > 70) throw new Error("Your display name must be between 1 and 70 characters.");
+  if (about.length > 240) throw new Error("Your About text must be 240 characters or fewer.");
+  if (!Object.prototype.hasOwnProperty.call(profileAvatarPresets, profile.avatarPreset)) throw new Error("Choose one of the available avatars.");
+  if (profile.avatarPath && !new RegExp(`^${userId}/[A-Za-z0-9-]+$`).test(profile.avatarPath)) {
+    throw new Error("The selected profile image is invalid.");
+  }
+
+  const client = getSupabaseClient();
+  const { data: previousProfile, error: previousError } = await client
+    .from("public_profiles")
+    .select("avatar_path")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (previousError) throw previousError;
+
+  const { data, error } = await client
+    .from("public_profiles")
+    .upsert({
+      user_id: userId,
+      display_name: displayName,
+      about,
+      avatar_preset: profile.avatarPreset,
+      avatar_path: profile.avatarPath,
+    }, { onConflict: "user_id" })
+    .select("user_id, display_name, about, avatar_preset, avatar_path")
+    .single();
+  if (error) throw error;
+  const previousAvatarPath = previousProfile?.avatar_path;
+  if (previousAvatarPath && previousAvatarPath !== profile.avatarPath) {
+    const { error: removeError } = await client.storage.from("profile-avatars").remove([previousAvatarPath]);
+    if (removeError) throw removeError;
+  }
+  return publicProfileWithAvatar(data as PublicProfileRow);
+}
+
+export async function uploadMyProfileAvatar(file: File, profile: PublicProfileInput): Promise<PublicProfile> {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    throw new Error("Choose a JPG, PNG, or WebP profile image.");
+  }
+  if (!file.size || file.size > 2_000_000) {
+    throw new Error("Choose a profile image smaller than 2 MB.");
+  }
+
+  const userId = await currentUserId();
+  const path = `${userId}/${crypto.randomUUID()}`;
+  const { error: uploadError } = await getSupabaseClient()
+    .storage
+    .from("profile-avatars")
+    .upload(path, file, { cacheControl: "3600", contentType: file.type, upsert: true });
+  if (uploadError) throw uploadError;
+  return saveMyPublicProfile({ ...profile, avatarPath: path });
+}
+
+export async function searchPublicProfiles(query: string): Promise<PublicProfile[]> {
+  const term = query.trim();
+  if (term.length < 2) return [];
+  const userId = await currentUserId();
+  const { data, error } = await getSupabaseClient()
+    .from("public_profiles")
+    .select("user_id, display_name, about, avatar_preset, avatar_path")
+    .ilike("display_name", `%${term}%`)
+    .neq("user_id", userId)
+    .order("display_name")
+    .limit(30);
+  if (error) throw error;
+  return Promise.all((data as PublicProfileRow[]).map(publicProfileWithAvatar));
+}
+
+export async function loadChatRequests(): Promise<ChatRequest[]> {
+  const userId = await currentUserId();
+  const { data, error } = await getSupabaseClient()
+    .from("chat_requests")
+    .select("id, sender_id, recipient_id, status, created_at")
+    .or(`sender_id.eq.${userId},recipient_id.eq.${userId}`)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+
+  const rows = data as ChatRequestRow[];
+  const profileIds = [...new Set(rows.map((request) =>
+    request.sender_id === userId ? request.recipient_id : request.sender_id
+  ))];
+  if (!profileIds.length) return [];
+
+  const { data: profiles, error: profileError } = await getSupabaseClient()
+    .from("public_profiles")
+    .select("user_id, display_name, about, avatar_preset, avatar_path")
+    .in("user_id", profileIds);
+  if (profileError) throw profileError;
+  const profileMap = new Map<string, PublicProfile>();
+  await Promise.all((profiles as PublicProfileRow[]).map(async (row) => {
+    profileMap.set(row.user_id, await publicProfileWithAvatar(row));
+  }));
+  return rows.map((request) => {
+    const otherId = request.sender_id === userId ? request.recipient_id : request.sender_id;
+    const otherProfile = profileMap.get(otherId);
+    if (!otherProfile) throw new Error("A chat participant profile could not be loaded.");
+    return {
+      id: request.id,
+      senderId: request.sender_id,
+      recipientId: request.recipient_id,
+      status: request.status,
+      createdAt: request.created_at,
+      otherProfile,
+    };
+  });
+}
+
+export async function sendChatRequest(recipientId: string): Promise<void> {
+  const userId = await currentUserId();
+  if (recipientId === userId) throw new Error("You cannot send a chat request to yourself.");
+  const { error } = await getSupabaseClient()
+    .from("chat_requests")
+    .insert({ sender_id: userId, recipient_id: recipientId });
+  if (error) throw error;
+}
+
+export async function respondToChatRequest(requestId: string, status: "accepted" | "rejected"): Promise<void> {
+  const { error } = await getSupabaseClient()
+    .from("chat_requests")
+    .update({ status })
+    .eq("id", requestId)
+    .select("id")
+    .single();
+  if (error) throw error;
+}
+
+export async function loadChatMessages(requestId: string): Promise<ChatMessage[]> {
+  const { data, error } = await getSupabaseClient()
+    .from("chat_messages")
+    .select("id, request_id, sender_id, body, created_at")
+    .eq("request_id", requestId)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (error) throw error;
+  return (data as {
+    id: string;
+    request_id: string;
+    sender_id: string;
+    body: string;
+    created_at: string;
+  }[]).reverse().map((message) => ({
+    id: message.id,
+    requestId: message.request_id,
+    senderId: message.sender_id,
+    body: message.body,
+    createdAt: message.created_at,
+  }));
+}
+
+export async function sendChatMessage(requestId: string, body: string): Promise<void> {
+  const content = body.trim();
+  if (!content || content.length > 4000) throw new Error("Messages must be between 1 and 4000 characters.");
+  const userId = await currentUserId();
+  const { error } = await getSupabaseClient()
+    .from("chat_messages")
+    .insert({ request_id: requestId, sender_id: userId, body: content });
+  if (error) throw error;
 }
 
 export type AssistantMessage = { role: "user" | "assistant"; content: string };

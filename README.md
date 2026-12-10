@@ -28,6 +28,8 @@ For local development, copy `.env.example` to `.env.local` and set the Supabase 
 
 The migration creates the per-user `smartday_data` JSONB table with row-level security. Users can read and write only their own row. The browser's public key is safe to use only because database access is protected by RLS; never put a Supabase secret/service-role key in Vercel frontend variables.
 
+The People & chat feature adds searchable profiles, chat requests, and messages. Signed-in users can find profiles by display name, request a chat, and send messages only after the recipient accepts. Profile names, About text, and profile photos are visible to signed-in users; email addresses and planner data are not included in the directory. Profile photos are stored in a private bucket and served with short-lived signed URLs. Apply the latest migration with `npx supabase db push --remote` before using this feature.
+
 Supabase sessions persist in the browser, so returning users go directly to the app until they log out. Switching storage copies planner data between the local browser and the signed-in Supabase account; signing out does not delete local planner data. Previous local-only or backend accounts and passwords are not transferred. Create a Supabase account; planner data still in this browser can be copied to it from Settings.
 
 ### Confirmation email branding
