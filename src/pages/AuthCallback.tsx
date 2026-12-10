@@ -51,7 +51,7 @@ export default function AuthCallback() {
           <span className="auth-brand-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="m4.5 12.5 5 4.5L20 6.5" /></svg>
           </span>
-          <span><strong>Smart Day</strong><small>Own your day</small></span>
+          <span><strong>Smart <em>Day</em></strong><small>Plan · Focus · Achieve</small></span>
         </div>
         {state.status === "checking" ? (
           <>

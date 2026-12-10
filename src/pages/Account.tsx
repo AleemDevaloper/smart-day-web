@@ -64,10 +64,12 @@ export default function Account({ mode }: { mode: "login" | "signup" }) {
             <span className="auth-brand-mark" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="m4.5 12.5 5 4.5L20 6.5" /></svg>
             </span>
-            <span><strong>Smart Day</strong><small>Own your day</small></span>
+            <span><strong>Smart <em>Day</em></strong><small>Plan · Focus · Achieve</small></span>
           </div>
           <p className="auth-eyebrow">SMART DAY · SUPABASE ACCOUNT</p>
-          <h1 id="account-title">{isSignup ? "Start a fresh day." : "Pick up where you left off."}</h1>
+          <h1 id="account-title">
+            {isSignup ? <>Create your <em>Smart Day.</em></> : <>Welcome <em>back.</em></>}
+          </h1>
           <p className="muted">
             Sign in with your Supabase account. Your planner can still use local browser storage or database storage; choose in Settings.
           </p>
@@ -82,26 +84,35 @@ export default function Account({ mode }: { mode: "login" | "signup" }) {
             {isSignup && (
               <label>
                 Name
-                <input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} required />
+                <span className="auth-input-wrap">
+                  <SmartIcon name="user" size={18} />
+                  <input autoComplete="name" placeholder="Your name" value={name} onChange={(event) => setName(event.target.value)} required />
+                </span>
               </label>
             )}
             <label>
               Email
-              <input
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                required
-              />
+              <span className="auth-input-wrap">
+                <SmartIcon name="mail" size={18} />
+                <input
+                  type="email"
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  required
+                />
+              </span>
             </label>
             <label>
               Password
               <span className="auth-password-field">
+                <SmartIcon name="lock" size={18} />
                 <input
                   type={showPassword ? "text" : "password"}
                   autoComplete={isSignup ? "new-password" : "current-password"}
                   minLength={8}
+                  placeholder={isSignup ? "Create a password" : "Enter your password"}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   required
@@ -121,10 +132,12 @@ export default function Account({ mode }: { mode: "login" | "signup" }) {
               <label>
                 Confirm password
                 <span className="auth-password-field">
+                  <SmartIcon name="lock" size={18} />
                   <input
                     type={showConfirmPassword ? "text" : "password"}
                     autoComplete="new-password"
                     minLength={8}
+                    placeholder="Enter your password again"
                     value={confirmPassword}
                     onChange={(event) => setConfirmPassword(event.target.value)}
                     required

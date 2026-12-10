@@ -66,18 +66,21 @@ export default function AccountStart() {
   };
 
   return (
-    <main className="auth-page">
+    <main className="auth-page auth-page-welcome">
       <section className="auth-card" aria-labelledby="auth-start-title">
         <div className="auth-brand">
           <span className="auth-brand-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="m4.5 12.5 5 4.5L20 6.5" /></svg>
           </span>
-          <span><strong>Smart Day</strong><small>Own your day</small></span>
+          <span><strong>Smart <em>Day</em></strong><small>Plan · Focus · Achieve</small></span>
         </div>
         {!introComplete ? (
           <>
             <div className="onboarding-top"><p className="auth-eyebrow">WELCOME TO SMART DAY · {String(step + 1).padStart(2, "0")} / 03</p><button type="button" className="onboarding-skip" onClick={finishIntro}>Skip</button></div>
-            <div className="onboarding-visual"><SmartIcon name={welcomePages[step].icon} size={38} /></div>
+            <div className="onboarding-visual" data-slide={step} aria-hidden="true">
+              <span className="onboarding-visual-icon"><SmartIcon name={welcomePages[step].icon} size={25} /></span>
+              <span className="onboarding-visual-caption">A little progress adds up.</span>
+            </div>
             <p className="auth-eyebrow">{welcomePages[step].eyebrow}</p>
             <h1 id="auth-start-title">{welcomePages[step].title}</h1>
             <p className="auth-description">{welcomePages[step].description}</p>
@@ -93,7 +96,7 @@ export default function AccountStart() {
         ) : (
           <>
             <p className="auth-eyebrow">YOUR DAY, YOUR CHOICE</p>
-            <h1 id="auth-start-title">Make today count.</h1>
+            <h1 id="auth-start-title">Make today <em>count.</em></h1>
             <p className="auth-description">Sign in with your Supabase account. In Settings, choose whether your planner data stays on this device or syncs to your database.</p>
             <div className="auth-actions">
               <Link className="button button-primary" to="/signup">Create account</Link>

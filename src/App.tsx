@@ -33,14 +33,7 @@ export default function App() {
   }, []);
 
   if (!ready) {
-    return (
-      <main className="loading-screen" role="status" aria-live="polite">
-        <span className="loading-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m4.5 12.5 5 4.5L20 6.5" /></svg></span>
-        <strong>Smart Day</strong>
-        <span className="loading-caption">Getting your day ready…</span>
-        <span className="loading-track"><span /></span>
-      </main>
-    );
+    return <LoadingScreen caption="Getting your day ready…" />;
   }
 
   return (
@@ -88,14 +81,7 @@ function RequireStorageReady() {
   if (storageReady) return <Outlet />;
   const needsLogin = storageMode === "database" && !getCloudSession();
   if (!needsLogin && (storageStatus === "loading" || storageStatus === "syncing")) {
-    return (
-      <main className="loading-screen" role="status" aria-live="polite">
-        <span className="loading-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m4.5 12.5 5 4.5L20 6.5" /></svg></span>
-        <strong>Smart Day</strong>
-        <span className="loading-caption">Loading your saved day…</span>
-        <span className="loading-track"><span /></span>
-      </main>
-    );
+    return <LoadingScreen caption="Loading your saved day…" />;
   }
 
   return (
@@ -116,6 +102,22 @@ function RequireStorageReady() {
         </div>
         <p className="auth-privacy">Switching uses the existing local browser copy and keeps your Supabase account signed in.</p>
       </section>
+    </main>
+  );
+}
+
+function LoadingScreen({ caption }: { caption: string }) {
+  return (
+    <main className="loading-screen" role="status" aria-live="polite">
+      <span className="loading-mark" aria-hidden="true">
+        <img src="/smart-day-icon.svg" alt="" />
+      </span>
+      <div className="loading-brand">
+        <strong>Smart <span>Day</span></strong>
+        <small>PLAN <i /> FOCUS <i /> ACHIEVE</small>
+      </div>
+      <span className="loading-caption">{caption}</span>
+      <span className="loading-track"><span /></span>
     </main>
   );
 }
