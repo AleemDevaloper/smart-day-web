@@ -4785,6 +4785,70 @@ a {
   font-weight: 700;
 }
 
+.auth-provider-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 12px;
+  color: #8994a6;
+  font-size: 10px;
+}
+
+.auth-provider-divider::before,
+.auth-provider-divider::after {
+  height: 1px;
+  flex: 1;
+  background: rgba(148, 163, 184, 0.2);
+  content: "";
+}
+
+.auth-provider-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.auth-provider-button {
+  min-height: 48px;
+  border-color: rgba(148, 163, 184, 0.23);
+  background: rgba(255, 255, 255, 0.035);
+  color: #f0f4f3;
+}
+
+.auth-provider-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.auth-provider-mark {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  place-items: center;
+}
+
+.auth-provider-mark.google {
+  color: #4285f4;
+  font-size: 19px;
+  font-weight: 750;
+}
+
+.auth-provider-mark.apple svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+.auth-provider-error {
+  margin-top: 12px;
+}
+
+.auth-tour-replay {
+  width: 100%;
+  margin-top: 10px;
+}
+
 .auth-confirmation-sent {
   display: grid;
   justify-items: center;
@@ -5248,6 +5312,54 @@ a {
     url("/themes/hero-teal-mountain.jpg");
 }
 
+.onboarding-visual[data-slide="3"] {
+  background-image:
+    linear-gradient(180deg, rgba(4, 18, 19, 0.02) 10%, rgba(4, 17, 19, 0.7) 100%),
+    url("/themes/emerald-flow.jpg");
+}
+
+.onboarding-visual[data-slide="4"] {
+  background-image:
+    linear-gradient(180deg, rgba(4, 18, 19, 0.02) 10%, rgba(4, 17, 19, 0.7) 100%),
+    url("/themes/hero-garden-desk.jpg");
+}
+
+.onboarding-visual[data-slide="5"] {
+  background-image:
+    linear-gradient(180deg, rgba(4, 18, 19, 0.02) 10%, rgba(4, 17, 19, 0.7) 100%),
+    url("/themes/midnight-focus.jpg");
+}
+
+.onboarding-visual[data-slide="6"] {
+  background-image:
+    linear-gradient(180deg, rgba(4, 18, 19, 0.02) 10%, rgba(4, 17, 19, 0.7) 100%),
+    url("/themes/hero-sunset.jpg");
+}
+
+.onboarding-visual[data-slide="7"] {
+  background-image:
+    linear-gradient(180deg, rgba(4, 18, 19, 0.02) 10%, rgba(4, 17, 19, 0.7) 100%),
+    url("/themes/aurora-focus.jpg");
+}
+
+.onboarding-visual[data-slide="8"] {
+  background-image:
+    linear-gradient(180deg, rgba(4, 18, 19, 0.02) 10%, rgba(4, 17, 19, 0.7) 100%),
+    url("/themes/hero-study-lamp.jpg");
+}
+
+.onboarding-visual[data-slide="9"] {
+  background-image:
+    linear-gradient(180deg, rgba(4, 18, 19, 0.02) 10%, rgba(4, 17, 19, 0.7) 100%),
+    url("/themes/hero-plum-wave.jpg");
+}
+
+.onboarding-visual[data-slide="10"] {
+  background-image:
+    linear-gradient(180deg, rgba(4, 18, 19, 0.02) 10%, rgba(4, 17, 19, 0.7) 100%),
+    url("/themes/midnight-plum.jpg");
+}
+
 .onboarding-visual-icon {
   position: absolute;
   top: 18px;
@@ -5412,6 +5524,14 @@ a {
   object-fit: cover;
 }
 
+.profile-avatar > span {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  line-height: 1;
+}
+
 .profile-avatar--sun {
   background: linear-gradient(145deg, #fff2bd, #f8b86e);
   color: #885118;
@@ -5461,13 +5581,18 @@ a {
 
 .profile-avatar-options {
   display: grid;
+  flex: 1;
   min-width: 0;
+  justify-items: center;
   gap: 9px;
+  text-align: center;
 }
 
 .avatar-preset-grid {
   display: flex;
+  width: 100%;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 7px;
 }
 
@@ -5480,6 +5605,7 @@ a {
   border-radius: 50%;
   background: var(--surface);
   font-size: 17px;
+  line-height: 1;
   cursor: pointer;
 }
 
@@ -5897,7 +6023,8 @@ a {
 
 @media (max-width: 760px) {
   .profile-avatar-editor {
-    align-items: flex-start;
+    align-items: center;
+    flex-direction: column;
     gap: 12px;
     padding: 11px;
   }
@@ -5909,7 +6036,8 @@ a {
   }
 
   .profile-avatar-options {
-    flex: 1;
+    width: 100%;
+    align-self: stretch;
   }
 
   .chat-card {

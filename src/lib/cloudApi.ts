@@ -197,6 +197,18 @@ export async function loginCloudAccount(email: string, password: string): Promis
   return sessionToCloudSession(data.session);
 }
 
+export async function loginWithCloudProvider(provider: "google" | "apple"): Promise<void> {
+  const { data, error } = await getSupabaseClient().auth.signInWithOAuth({
+    provider,
+    options: {
+      redirectTo: import.meta.env.VITE_AUTH_REDIRECT_URL?.trim() ||
+        `${window.location.origin}/auth/callback`,
+    },
+  });
+  if (error) throw error;
+  if (!data.url) throw new Error(`Supabase could not start ${provider === "apple" ? "Apple" : "Google"} sign-in.`);
+}
+
 async function currentUserId(): Promise<string> {
   const { data, error } = await getSupabaseClient().auth.getUser();
   if (error) throw error;

@@ -26,6 +26,8 @@ For local development, copy `.env.example` to `.env.local` and set the Supabase 
    npx supabase db push --remote
    ```
 
+To enable Google or Apple sign-in, open **Supabase Dashboard → Authentication → Sign In / Providers**, enable each provider, and enter its provider credentials. Add `https://<project-ref>.supabase.co/auth/v1/callback` to the provider's allowed callback URLs. Google requires an OAuth client ID and secret; Apple requires an Apple Developer Services ID, Team ID, Key ID, and private key. Keep provider secrets in Supabase, not in frontend environment variables. The app returns through `/auth/callback`, which must remain in Supabase's redirect URL allow-list.
+
 The migration creates the per-user `smartday_data` JSONB table with row-level security. Users can read and write only their own row. The browser's public key is safe to use only because database access is protected by RLS; never put a Supabase secret/service-role key in Vercel frontend variables.
 
 The People & chat feature adds searchable profiles, chat requests, text messages, private file attachments, and recorded voice messages (files up to 25 MB). Signed-in users can find profiles by display name, request a chat, and send messages only after the recipient accepts. Profile names, About text, and profile photos are visible to signed-in users; email addresses and planner data are not included in the directory. Attachments are stored in a private bucket and served with short-lived signed URLs. Apply the latest migration with `npx supabase db push --remote` before using this feature.
@@ -110,6 +112,8 @@ In-app alarms work while Smart Day is open. Background Web Push for alarms and c
 Background schedules store the browser push subscription and alarm/reminder titles and times in the Supabase project, including when planner storage is local. Chat notifications also use the recipient's push subscription and the message preview. The push tables have no public RLS policies and can only be accessed by server-side functions. Supabase's Free plan has quotas and may pause inactive projects; check the current [Supabase pricing and limits](https://supabase.com/pricing).
 
 ## Features and limitations
+
+The welcome tour introduces the dashboard, tasks, calendar, categories and projects, habits and routines, focus timer, reminders and alarms, analytics, assistant, community chat, and settings. Signed-in users can replay it from **Settings → Replay feature tour**.
 
 Settings includes Dark, Light, System, and Mixed color modes plus a scrollable theme gallery based on the supplied mobile design references. Each preset applies its own colors and matching collage artwork to the home greeting; you can also choose a compressed image for the time-and-progress card.
 

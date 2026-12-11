@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
+import AuthProviderOptions from "../components/AuthProviderOptions";
 import { SmartIcon } from "../components/SmartIcon";
 import { getCloudSession, loginCloudAccount, registerCloudAccount, saveCloudSession } from "../lib/cloudApi";
 import { markIntroSeen } from "../lib/storage";
@@ -159,6 +160,9 @@ export default function Account({ mode }: { mode: "login" | "signup" }) {
               {busy ? "Please wait…" : isSignup ? "Create Supabase account" : "Log in"}
             </button>
           </form>}
+          {!confirmationSent && (
+            <AuthProviderOptions disabled={busy} />
+          )}
           {!confirmationSent && <p className="auth-switch">
             {isSignup
               ? <>Already have an account? <Link to="/login">Log in</Link></>

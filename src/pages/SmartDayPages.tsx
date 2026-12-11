@@ -1066,6 +1066,7 @@ export function SettingsPage() {
       <PageIntro eyebrow="MAKE SMART DAY YOURS" title="Settings" description={storageMode === "database" ? "Personalize Smart Day and manage your account-backed data." : "Your data stays in this browser. Personalize the app and manage your local backup."} action={
         <div className="settings-save-action">
           {settingsSaveMessage && <span className={`settings-save-status${settingsSaveError ? " error" : ""}`} role={settingsSaveError ? "alert" : "status"}>{settingsSaveMessage}</span>}
+          <Link className="button button-secondary" to="/welcome?tour=1"><SmartIcon name="sparkles" size={16} />Replay feature tour</Link>
           <button type="button" className="button button-primary" onClick={() => void saveSettings()} disabled={settingsSaving}>
             <SmartIcon name="check" size={16} />{settingsSaving ? "Saving…" : "Save settings"}
           </button>
