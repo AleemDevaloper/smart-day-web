@@ -299,7 +299,7 @@ export default function SmartDayShell() {
       </div>
 
       {location.pathname !== "/assistant" && (
-        <button type="button" className="assistant-fab" onClick={() => navigate("/assistant")} aria-label="Open AI assistant" title="Open AI assistant">
+        <button type="button" className={`assistant-fab${location.pathname === "/settings" ? " assistant-fab-settings" : ""}`} onClick={() => navigate("/assistant")} aria-label="Open AI assistant" title="Open AI assistant">
           <SmartIcon name="sparkles" size={21} />
         </button>
       )}

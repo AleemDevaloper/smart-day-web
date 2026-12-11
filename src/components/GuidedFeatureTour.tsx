@@ -136,6 +136,12 @@ export default function GuidedFeatureTour() {
     };
   }, [visible]);
 
+  useEffect(() => {
+    if (!visible) return;
+    document.querySelector<HTMLElement>(".page-scroll")?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
+  }, [location.pathname, visible]);
+
   const finishTour = useCallback(() => {
     if (completionKey) localStorage.setItem(completionKey, "true");
     setVisible(false);

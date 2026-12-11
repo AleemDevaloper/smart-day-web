@@ -3036,6 +3036,54 @@ a {
   opacity: 0.5;
 }
 
+@media (max-width: 760px) {
+  .guided-tour-backdrop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .guided-tour-card {
+    width: min(100%, 520px);
+    max-height: none;
+    margin-block: auto;
+    overflow: visible;
+    padding: 20px;
+  }
+
+  .guided-tour-icon {
+    margin: 20px 0 14px;
+  }
+
+  .guided-tour-description {
+    margin: 10px 0 14px;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+
+  .guided-tour-progress {
+    margin: 16px 0;
+  }
+
+  .guided-tour-actions {
+    position: sticky;
+    bottom: 0;
+    padding-top: 10px;
+    background: var(--surface);
+  }
+
+  .guided-tour-actions .button {
+    min-height: 44px;
+  }
+}
+
 .dialog-card {
   width: min(100%, 540px);
   max-height: min(90vh, 820px);
@@ -4390,6 +4438,10 @@ a {
     height: 46px;
   }
 
+  .assistant-fab-settings {
+    display: none;
+  }
+
   .assistant-page {
     min-height: 0;
     gap: 12px;
@@ -5683,6 +5735,7 @@ a {
 }
 
 .profile-avatar img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -5693,6 +5746,8 @@ a {
   width: 100%;
   height: 100%;
   place-items: center;
+  overflow: hidden;
+  font-size: 0.8em;
   line-height: 1;
 }
 
@@ -5731,6 +5786,7 @@ a {
   height: 78px;
   flex-basis: 78px;
   font-size: 32px;
+  justify-self: center;
 }
 
 .profile-avatar-editor {
@@ -5757,18 +5813,21 @@ a {
   width: 100%;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 7px;
+  gap: 4px;
 }
 
 .avatar-preset {
   display: grid;
   width: 35px;
   height: 35px;
+  flex: 0 0 35px;
   place-items: center;
+  overflow: hidden;
+  padding: 0;
   border: 1px solid var(--border);
   border-radius: 50%;
   background: var(--surface);
-  font-size: 17px;
+  font-size: 15px;
   line-height: 1;
   cursor: pointer;
 }
@@ -5776,7 +5835,11 @@ a {
 .avatar-preset:hover,
 .avatar-preset.selected {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.avatar-preset:focus-visible {
+  outline-offset: -3px;
 }
 
 .profile-upload-button {
@@ -6197,6 +6260,7 @@ a {
     width: 62px;
     height: 62px;
     flex-basis: 62px;
+    font-size: 26px;
   }
 
   .profile-avatar-options {
