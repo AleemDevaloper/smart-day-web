@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import InstallButton from "./InstallButton";
+import GuidedFeatureTour from "./GuidedFeatureTour";
 import { SmartIcon, type SmartIconName } from "./SmartIcon";
 import { registerServiceWorker, showSystemNotification } from "../lib/notify";
 import { getCloudSession, syncWebPushSchedule } from "../lib/cloudApi";
@@ -333,6 +334,7 @@ export default function SmartDayShell() {
       )}
 
       {modal && <QuickCreateModal modal={modal} close={() => setModal(null)} />}
+      <GuidedFeatureTour />
       {notice && <div className="toast" role="status"><span>{notice}</span><button type="button" aria-label="Dismiss notification" onClick={() => setNotice("")}><SmartIcon name="close" size={16} /></button></div>}
       {ringing && <div className="modal-backdrop alarm-backdrop"><section className="dialog-card alarm-dialog" role="dialog" aria-modal="true" aria-labelledby="alarm-title"><span className="alarm-dialog-icon"><SmartIcon name="alarm" size={25} /></span><p className="eyebrow">SMART DAY ALARM</p><h2 id="alarm-title">{ringing.title}</h2><p>{ringing.body}</p><button type="button" className="button button-primary" onClick={dismissAlarm}>Dismiss alarm</button></section></div>}
     </div>

@@ -2917,6 +2917,125 @@ a {
   backdrop-filter: blur(6px);
 }
 
+.guided-tour-backdrop {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 20px;
+  background: rgba(3, 6, 11, 0.72);
+  backdrop-filter: blur(5px);
+}
+
+.guided-tour-card {
+  width: min(100%, 520px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  padding: clamp(20px, 5vw, 30px);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 25px 100px rgba(0, 0, 0, 0.48);
+}
+
+.guided-tour-top,
+.guided-tour-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.guided-tour-top {
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.guided-tour-skip {
+  padding: 7px 0 7px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: normal;
+}
+
+.guided-tour-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  margin: 28px 0 18px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.guided-tour-card .eyebrow {
+  margin-bottom: 7px;
+}
+
+.guided-tour-card h2 {
+  margin: 0;
+  font-size: clamp(22px, 5vw, 29px);
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+
+.guided-tour-description {
+  margin: 13px 0 20px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.guided-tour-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.guided-tour-hint svg {
+  flex: 0 0 auto;
+  color: var(--accent);
+}
+
+.guided-tour-progress {
+  height: 4px;
+  margin: 22px 0;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--border);
+}
+
+.guided-tour-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 180ms ease;
+}
+
+.guided-tour-actions {
+  justify-content: flex-end;
+}
+
+.guided-tour-actions .button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 .dialog-card {
   width: min(100%, 540px);
   max-height: min(90vh, 820px);

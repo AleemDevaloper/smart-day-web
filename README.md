@@ -113,7 +113,7 @@ Background schedules store the browser push subscription and alarm/reminder titl
 
 ## Features and limitations
 
-The welcome tour introduces the dashboard, tasks, calendar, categories and projects, habits and routines, focus timer, reminders and alarms, analytics, assistant, community chat, and settings. Signed-in users can replay it from **Settings → Replay feature tour**.
+The welcome tour introduces Smart Day before sign-in. After a user's first sign-in, an in-app guided tour opens each main section and explains its features. It can be skipped, navigated step by step, or replayed later from **Settings → Replay feature tour**; completion is saved per account in that browser.
 
 Settings includes Dark, Light, System, and Mixed color modes plus a scrollable theme gallery based on the supplied mobile design references. Each preset applies its own colors and matching collage artwork to the home greeting; you can also choose a compressed image for the time-and-progress card.
 
