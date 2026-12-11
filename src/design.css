@@ -4511,7 +4511,7 @@ a {
   min-height: 100vh;
   min-height: 100svh;
   place-items: center;
-  overflow-x: hidden;
+  overflow-x: clip;
   padding: clamp(20px, 5vw, 56px);
   color: #e8ecf4;
   background:
@@ -4541,7 +4541,7 @@ a {
 
 .auth-page::after {
   right: -34vw;
-  bottom: -64vw;
+  bottom: 0;
   width: 100vw;
   height: 100vw;
   border-color: rgba(47, 238, 164, 0.12);
@@ -5045,7 +5045,6 @@ a {
 @media (max-width: 520px) {
   .auth-page {
     place-items: center;
-    overflow-y: auto;
     padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
     background-position: center, center, 56% center;
   }
