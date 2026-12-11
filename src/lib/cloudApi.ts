@@ -4,6 +4,7 @@ import { getSupabaseClient, isSupabaseConfigured } from "./supabase";
 
 const CLOUD_SESSION_KEY = "smartday-supabase-session-cache";
 let authCacheListenerStarted = false;
+const signedChatAttachmentUrlCache = new Map<string, { url: string; expiresAt: number }>();
 
 export type CloudUser = {
   id: string;
@@ -51,6 +52,9 @@ export type ChatMessage = {
   senderId: string;
   body: string;
   createdAt: string;
+  attachmentName: string | null;
+  attachmentType: string | null;
+  attachmentUrl: string | null;
 };
 
 type PublicProfileRow = {
@@ -432,23 +436,49 @@ export async function respondToChatRequest(requestId: string, status: "accepted"
 export async function loadChatMessages(requestId: string): Promise<ChatMessage[]> {
   const { data, error } = await getSupabaseClient()
     .from("chat_messages")
-    .select("id, request_id, sender_id, body, created_at")
+    .select("id, request_id, sender_id, body, created_at, attachment_path, attachment_name, attachment_type")
     .eq("request_id", requestId)
     .order("created_at", { ascending: false })
     .limit(200);
   if (error) throw error;
-  return (data as {
+  const rows = (data as {
     id: string;
     request_id: string;
     sender_id: string;
     body: string;
     created_at: string;
-  }[]).reverse().map((message) => ({
-    id: message.id,
-    requestId: message.request_id,
-    senderId: message.sender_id,
-    body: message.body,
-    createdAt: message.created_at,
+    attachment_path: string | null;
+    attachment_name: string | null;
+    attachment_type: string | null;
+  }[]).reverse();
+  return Promise.all(rows.map(async (message) => {
+    let attachmentUrl: string | null = null;
+    if (message.attachment_path) {
+      const cached = signedChatAttachmentUrlCache.get(message.attachment_path);
+      if (cached && cached.expiresAt > Date.now()) {
+        attachmentUrl = cached.url;
+      } else {
+        const { data: signedUrl, error: signedUrlError } = await getSupabaseClient()
+          .storage.from("chat-attachments")
+          .createSignedUrl(message.attachment_path, 3600);
+        if (signedUrlError) throw signedUrlError;
+        attachmentUrl = signedUrl.signedUrl;
+        signedChatAttachmentUrlCache.set(message.attachment_path, {
+          url: attachmentUrl,
+          expiresAt: Date.now() + 55 * 60 * 1000,
+        });
+      }
+    }
+    return {
+      id: message.id,
+      requestId: message.request_id,
+      senderId: message.sender_id,
+      body: message.body,
+      createdAt: message.created_at,
+      attachmentName: message.attachment_name,
+      attachmentType: message.attachment_type,
+      attachmentUrl,
+    };
   }));
 }
 
@@ -456,10 +486,64 @@ export async function sendChatMessage(requestId: string, body: string): Promise<
   const content = body.trim();
   if (!content || content.length > 4000) throw new Error("Messages must be between 1 and 4000 characters.");
   const userId = await currentUserId();
-  const { error } = await getSupabaseClient()
+  const { data, error } = await getSupabaseClient()
     .from("chat_messages")
-    .insert({ request_id: requestId, sender_id: userId, body: content });
+    .insert({ request_id: requestId, sender_id: userId, body: content })
+    .select("id")
+    .single();
   if (error) throw error;
+  await notifyChatRecipient(requestId, data.id);
+}
+
+export async function sendChatAttachment(requestId: string, file: File, caption = ""): Promise<void> {
+  const maxFileSize = 25 * 1024 * 1024;
+  if (!file.size || file.size > maxFileSize) {
+    throw new Error("Choose a file smaller than 25 MB.");
+  }
+  const content = caption.trim();
+  if (content.length > 4000) throw new Error("Captions must be no longer than 4000 characters.");
+
+  const userId = await currentUserId();
+  const safeName = file.name.replace(/[\\/:*?"<>|]/g, "_").slice(0, 120) || "attachment";
+  const path = `${requestId}/${userId}/${crypto.randomUUID()}-${safeName}`;
+  const storage = getSupabaseClient().storage.from("chat-attachments");
+  const { error: uploadError } = await storage.upload(path, file, {
+    cacheControl: "3600",
+    contentType: file.type || "application/octet-stream",
+    upsert: false,
+  });
+  if (uploadError) throw uploadError;
+
+  try {
+    const { data, error } = await getSupabaseClient()
+      .from("chat_messages")
+      .insert({
+        request_id: requestId,
+        sender_id: userId,
+        body: content,
+        attachment_path: path,
+        attachment_name: safeName,
+        attachment_type: file.type || "application/octet-stream",
+        attachment_size: file.size,
+      })
+      .select("id")
+      .single();
+    if (error) throw error;
+    await notifyChatRecipient(requestId, data.id);
+  } catch (error) {
+    const { error: removeError } = await storage.remove([path]);
+    if (removeError) console.error("Could not remove an unsent chat attachment.", removeError);
+    throw error;
+  }
+}
+
+async function notifyChatRecipient(requestId: string, messageId: string): Promise<void> {
+  const { error } = await getSupabaseClient().functions.invoke("chat-notify", {
+    body: { requestId, messageId },
+  });
+  if (error) {
+    console.error("The chat message was sent, but its push notification could not be delivered.", error);
+  }
 }
 
 export type AssistantMessage = { role: "user" | "assistant"; content: string };

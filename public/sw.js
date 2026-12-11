@@ -51,9 +51,10 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const tag = event.notification.data?.tag || event.notification.tag || "";
+  const type = event.notification.data?.type || "alarm";
   const target = new URL(event.notification.data?.url || "/", self.location.origin);
   if (target.origin !== self.location.origin) target.href = self.location.origin + "/";
-  if (tag && target.pathname === "/") target.searchParams.set("alarm", tag);
+  if (type === "alarm" && tag && target.pathname === "/") target.searchParams.set("alarm", tag);
   event.waitUntil(
     (async () => {
       const all = await self.clients.matchAll({
@@ -61,8 +62,17 @@ self.addEventListener("notificationclick", (event) => {
         includeUncontrolled: true,
       });
       for (const client of all) {
-        client.postMessage({ type: "ALARM_OPEN", tag });
-        if ("focus" in client) return client.focus();
+        if (client.url.startsWith(self.location.origin)) {
+          if (new URL(client.url).href !== target.href && "navigate" in client) {
+            await client.navigate(target.href);
+          }
+          client.postMessage({
+            type: type === "chat" ? "CHAT_OPEN" : "ALARM_OPEN",
+            tag,
+            requestId: event.notification.data?.requestId,
+          });
+          if ("focus" in client) return client.focus();
+        }
       }
       return self.clients.openWindow(target.href);
     })(),
@@ -80,9 +90,10 @@ self.addEventListener("push", (event) => {
 
   const title = typeof payload.title === "string" && payload.title.trim()
     ? payload.title.slice(0, 120)
-    : "Smart Day alarm";
+    : payload.type === "chat" ? "New Smart Day message" : "Smart Day alarm";
   const body = typeof payload.body === "string" ? payload.body.slice(0, 240) : "";
   const tag = typeof payload.tag === "string" ? payload.tag : "smartday-background-alarm";
+  const type = payload.type === "chat" ? "chat" : "alarm";
   const url = typeof payload.url === "string" ? payload.url : "/";
   const target = new URL(url, self.location.origin);
   const safeUrl = target.origin === self.location.origin ? target.href : self.location.origin + "/";
@@ -96,7 +107,7 @@ self.addEventListener("push", (event) => {
       renotify: true,
       requireInteraction: true,
       vibrate: [400, 180, 400, 180, 700],
-      data: { tag, url: safeUrl },
+      data: { tag, url: safeUrl, type, requestId: payload.requestId },
     }),
   );
 });

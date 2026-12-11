@@ -188,6 +188,27 @@ export async function enableWebPush(data: AppData): Promise<number> {
   return response.scheduled;
 }
 
+export async function refreshExistingWebPush(data: AppData): Promise<boolean> {
+  if (
+    !import.meta.env.PROD ||
+    !("PushManager" in window) ||
+    !("serviceWorker" in navigator) ||
+    !("Notification" in window) ||
+    Notification.permission !== "granted"
+  ) return false;
+
+  const registration = await navigator.serviceWorker.getRegistration();
+  const subscription = await registration?.pushManager.getSubscription();
+  if (!subscription) return false;
+
+  await syncWebPushSchedule(
+    getDeviceToken(),
+    serializeSubscription(subscription),
+    buildWebPushSchedule(data),
+  );
+  return true;
+}
+
 export async function disableWebPush(): Promise<void> {
   if (!("serviceWorker" in navigator)) return;
   const registration = await navigator.serviceWorker.getRegistration();

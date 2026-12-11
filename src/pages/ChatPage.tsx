@@ -7,30 +7,46 @@ import {
   loadChatRequests,
   searchPublicProfiles,
   sendChatMessage,
+  sendChatAttachment,
   sendChatRequest,
   respondToChatRequest,
   type ChatMessage,
   type ChatRequest,
   type PublicProfile,
 } from "../lib/cloudApi";
+import { useSmartDay } from "../lib/useSmartDay";
 
 type ChatTab = "people" | "requests" | "chats";
+const MAX_CHAT_ATTACHMENT_SIZE = 25 * 1024 * 1024;
 
 export default function ChatPage() {
-  const [tab, setTab] = useState<ChatTab>("people");
+  const { data } = useSmartDay();
+  const [tab, setTab] = useState<ChatTab>(() =>
+    new URLSearchParams(window.location.search).has("chat") ? "chats" : "people"
+  );
   const [query, setQuery] = useState("");
   const [profiles, setProfiles] = useState<PublicProfile[]>([]);
   const [requests, setRequests] = useState<ChatRequest[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [messagesRequestId, setMessagesRequestId] = useState("");
-  const [activeRequestId, setActiveRequestId] = useState("");
+  const [activeRequestId, setActiveRequestId] = useState(() =>
+    new URLSearchParams(window.location.search).get("chat") ?? ""
+  );
   const [draft, setDraft] = useState("");
   const [searching, setSearching] = useState(false);
   const [busyId, setBusyId] = useState("");
   const [sending, setSending] = useState(false);
+  const [recording, setRecording] = useState(false);
   const [error, setError] = useState("");
   const [searchError, setSearchError] = useState("");
   const threadEnd = useRef<HTMLDivElement>(null);
+  const attachmentInput = useRef<HTMLInputElement>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const recordingChunks = useRef<Blob[]>([]);
+  const recordingTooLarge = useRef(false);
+  const discardRecording = useRef(false);
+  const loadedThreads = useRef(new Set<string>());
+  const seenMessageIds = useRef(new Set<string>());
   const currentUserId = getCloudSession()?.user.id ?? "";
   const activeRequest = requests.find((request) => request.id === activeRequestId && request.status === "accepted");
   const visibleMessages = messagesRequestId === activeRequestId ? messages : [];
@@ -63,6 +79,16 @@ export default function ChatPage() {
   }, []);
 
   useEffect(() => {
+    const handleNotificationClick = (event: MessageEvent) => {
+      if (event.data?.type !== "CHAT_OPEN" || typeof event.data.requestId !== "string") return;
+      setActiveRequestId(event.data.requestId);
+      setTab("chats");
+    };
+    navigator.serviceWorker?.addEventListener("message", handleNotificationClick);
+    return () => navigator.serviceWorker?.removeEventListener("message", handleNotificationClick);
+  }, []);
+
+  useEffect(() => {
     let active = true;
     const term = query.trim();
     if (term.length < 2) return () => { active = false; };
@@ -89,6 +115,39 @@ export default function ChatPage() {
       try {
         const latest = await loadChatMessages(requestId);
         if (active) {
+          const isFirstLoad = !loadedThreads.current.has(requestId);
+          for (const message of latest) {
+            if (
+              !isFirstLoad &&
+              message.senderId !== currentUserId &&
+              !seenMessageIds.current.has(message.id) &&
+              document.hidden &&
+              data.settings.notificationsEnabled &&
+              "Notification" in window &&
+              Notification.permission === "granted"
+            ) {
+              const title = activeRequest?.otherProfile.displayName ?? "New Smart Day message";
+              const notificationBody = message.body ||
+                (message.attachmentType?.startsWith("audio/")
+                  ? "Sent a voice message."
+                  : `Sent a file: ${message.attachmentName ?? "attachment"}`);
+              const notificationOptions: NotificationOptions = {
+                body: notificationBody,
+                tag: `chat:${message.id}`,
+                icon: "/logo.png",
+                data: { type: "chat", requestId, url: `/messages?chat=${encodeURIComponent(requestId)}` },
+              };
+              try {
+                const registration = await navigator.serviceWorker?.getRegistration();
+                if (registration) await registration.showNotification(title, notificationOptions);
+                else new Notification(title, notificationOptions);
+              } catch (reason) {
+                console.warn("Could not display an incoming chat notification.", reason);
+              }
+            }
+            seenMessageIds.current.add(message.id);
+          }
+          loadedThreads.current.add(requestId);
           setMessages(latest);
           setMessagesRequestId(requestId);
           setError("");
@@ -103,7 +162,14 @@ export default function ChatPage() {
       active = false;
       window.clearInterval(timer);
     };
-  }, [activeRequestId]);
+  }, [activeRequestId, activeRequest, currentUserId, data.settings.notificationsEnabled]);
+
+  useEffect(() => () => {
+    discardRecording.current = true;
+    const recorder = recorderRef.current;
+    if (recorder && recorder.state !== "inactive") recorder.stop();
+    recorder?.stream.getTracks().forEach((track) => track.stop());
+  }, []);
 
   useEffect(() => {
     threadEnd.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -155,6 +221,74 @@ export default function ChatPage() {
     } finally {
       setSending(false);
     }
+  };
+
+  const submitAttachment = async (file?: File) => {
+    if (!activeRequest || !file || sending) return;
+    setSending(true);
+    setError("");
+    try {
+      await sendChatAttachment(activeRequest.id, file);
+      setMessages(await loadChatMessages(activeRequest.id));
+      setMessagesRequestId(activeRequest.id);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "The attachment could not be sent.");
+    } finally {
+      setSending(false);
+      if (attachmentInput.current) attachmentInput.current.value = "";
+    }
+  };
+
+  const startVoiceRecording = async () => {
+    if (!activeRequest || sending || recording) return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setError("Voice recording is not supported in this browser.");
+      return;
+    }
+    let stream: MediaStream | null = null;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"]
+        .find((type) => MediaRecorder.isTypeSupported(type));
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      recordingChunks.current = [];
+      recordingTooLarge.current = false;
+      recorderRef.current = recorder;
+      recorder.ondataavailable = (event) => {
+        if (!event.data.size) return;
+        const totalSize = recordingChunks.current.reduce((total, chunk) => total + chunk.size, event.data.size);
+        if (totalSize > MAX_CHAT_ATTACHMENT_SIZE) {
+          recordingTooLarge.current = true;
+          recorder.stop();
+          return;
+        }
+        recordingChunks.current.push(event.data);
+      };
+      recorder.onstop = () => {
+        stream?.getTracks().forEach((track) => track.stop());
+        setRecording(false);
+        if (discardRecording.current) return;
+        if (recordingTooLarge.current) {
+          setError("Voice messages must be smaller than 25 MB. Please record a shorter message.");
+          return;
+        }
+        const blob = new Blob(recordingChunks.current, { type: recorder.mimeType || "audio/webm" });
+        if (!blob.size) return;
+        const extension = blob.type.includes("mp4") ? "m4a" : "webm";
+        void submitAttachment(new File([blob], `voice-message.${extension}`, { type: blob.type }));
+      };
+      recorder.start(1000);
+      discardRecording.current = false;
+      setRecording(true);
+      setError("");
+    } catch (reason) {
+      stream?.getTracks().forEach((track) => track.stop());
+      setError(reason instanceof Error ? reason.message : "Microphone access was not available.");
+    }
+  };
+
+  const stopVoiceRecording = () => {
+    if (recorderRef.current?.state === "recording") recorderRef.current.stop();
   };
 
   const incomingCount = requests.filter((request) => request.status === "pending" && request.recipientId === currentUserId).length;
@@ -259,16 +393,33 @@ export default function ChatPage() {
               <div className="chat-message-list" aria-live="polite">
                 {visibleMessages.length ? visibleMessages.map((message) => (
                   <div key={message.id} className={`chat-message${message.senderId === currentUserId ? " mine" : ""}`}>
-                    <p>{message.body}</p>
+                    {message.body && <p>{message.body}</p>}
+                    {message.attachmentUrl && message.attachmentType?.startsWith("audio/") && (
+                      <audio className="chat-voice-player" controls preload="metadata" src={message.attachmentUrl} />
+                    )}
+                    {message.attachmentUrl && message.attachmentType?.startsWith("image/") && (
+                      <a className="chat-image-link" href={message.attachmentUrl} target="_blank" rel="noreferrer">
+                        <img className="chat-image-attachment" src={message.attachmentUrl} alt={message.attachmentName ?? "Image attachment"} loading="lazy" />
+                      </a>
+                    )}
+                    {message.attachmentUrl && !message.attachmentType?.startsWith("audio/") && !message.attachmentType?.startsWith("image/") && (
+                      <a className="chat-file-attachment" href={message.attachmentUrl} download={message.attachmentName ?? undefined} target="_blank" rel="noreferrer">
+                        <SmartIcon name="folder" size={16} /><span>{message.attachmentName ?? "Download attachment"}</span>
+                      </a>
+                    )}
                     <time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" })}</time>
                   </div>
                 )) : <p className="chat-empty">No messages yet. Say hello to start the conversation.</p>}
                 <div ref={threadEnd} />
               </div>
               <form className="chat-compose" onSubmit={(event) => void submitMessage(event)}>
-                <textarea value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Write a message…" aria-label="Write a message" maxLength={4000} rows={2} />
-                <button type="submit" className="button button-primary" disabled={sending || !draft.trim()} aria-label={sending ? "Sending message" : "Send message"}><SmartIcon name="arrow-up" size={18} /><span>{sending ? "Sending…" : "Send"}</span></button>
+                <input ref={attachmentInput} className="visually-hidden" type="file" onChange={(event) => void submitAttachment(event.target.files?.[0])} />
+                <button type="button" className="chat-compose-tool" aria-label="Attach a file" title="Attach a file" disabled={sending || recording} onClick={() => attachmentInput.current?.click()}><SmartIcon name="folder" size={18} /></button>
+                <button type="button" className={`chat-compose-tool${recording ? " recording" : ""}`} aria-label={recording ? "Stop and send voice message" : "Record voice message"} title={recording ? "Stop and send voice message" : "Record voice message"} disabled={sending} onClick={() => recording ? stopVoiceRecording() : void startVoiceRecording()}><SmartIcon name={recording ? "pause" : "mic"} size={18} /></button>
+                <textarea value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Write a message…" aria-label="Write a message" maxLength={4000} rows={2} disabled={recording} />
+                <button type="submit" className="button button-primary" disabled={sending || recording || !draft.trim()} aria-label={sending ? "Sending message" : "Send message"}><SmartIcon name="arrow-up" size={18} /><span>{sending ? "Sending…" : "Send"}</span></button>
               </form>
+              <p className="chat-attachment-help">{recording ? "Recording… select stop to send your voice message." : "Attach files or record a voice message. Files up to 25 MB."}</p>
             </section>}
           </div>
         )}

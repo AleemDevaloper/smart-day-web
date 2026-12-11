@@ -2574,6 +2574,17 @@ a {
   gap: 14px;
 }
 
+.settings-card svg {
+  display: block;
+  flex: 0 0 auto;
+}
+
+.settings-card .button,
+.settings-link,
+.theme-mode-picker button {
+  align-items: center;
+}
+
 .settings-card .section-heading {
   width: 100%;
 }
@@ -5785,6 +5796,41 @@ a {
   text-align: right;
 }
 
+.chat-voice-player {
+  display: block;
+  width: min(320px, 100%);
+  max-width: 100%;
+  margin-top: 3px;
+}
+
+.chat-image-link {
+  display: block;
+  margin-top: 4px;
+}
+
+.chat-image-attachment {
+  display: block;
+  max-width: min(320px, 100%);
+  max-height: 280px;
+  border-radius: 9px;
+  object-fit: contain;
+}
+
+.chat-file-attachment {
+  display: flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  color: var(--accent);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.chat-file-attachment svg {
+  flex: 0 0 auto;
+}
+
 .chat-compose {
   display: flex;
   align-items: flex-end;
@@ -5793,8 +5839,33 @@ a {
   border-top: 1px solid var(--border);
 }
 
+.chat-compose-tool {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.chat-compose-tool:hover,
+.chat-compose-tool.recording {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+  color: var(--accent);
+}
+
+.chat-compose-tool:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .chat-compose textarea {
   width: 100%;
+  min-width: 0;
   min-height: 42px;
   max-height: 120px;
   flex: 1;
@@ -5811,6 +5882,13 @@ a {
 .chat-compose .button {
   min-height: 40px;
   padding: 0 12px;
+}
+
+.chat-attachment-help {
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  font-size: 10px;
+  text-align: right;
 }
 
 .chat-back {

@@ -7,10 +7,13 @@ verify_jwt = true
 verify_jwt = false
 
 [functions.push-sync]
-verify_jwt = false
+verify_jwt = true
 
 [functions.push-unsubscribe]
-verify_jwt = false
+verify_jwt = true
 
 [functions.push-dispatch]
 verify_jwt = false
+
+[functions.chat-notify]
+verify_jwt = true

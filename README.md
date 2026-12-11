@@ -28,7 +28,7 @@ For local development, copy `.env.example` to `.env.local` and set the Supabase 
 
 The migration creates the per-user `smartday_data` JSONB table with row-level security. Users can read and write only their own row. The browser's public key is safe to use only because database access is protected by RLS; never put a Supabase secret/service-role key in Vercel frontend variables.
 
-The People & chat feature adds searchable profiles, chat requests, and messages. Signed-in users can find profiles by display name, request a chat, and send messages only after the recipient accepts. Profile names, About text, and profile photos are visible to signed-in users; email addresses and planner data are not included in the directory. Profile photos are stored in a private bucket and served with short-lived signed URLs. Apply the latest migration with `npx supabase db push --remote` before using this feature.
+The People & chat feature adds searchable profiles, chat requests, text messages, private file attachments, and recorded voice messages (files up to 25 MB). Signed-in users can find profiles by display name, request a chat, and send messages only after the recipient accepts. Profile names, About text, and profile photos are visible to signed-in users; email addresses and planner data are not included in the directory. Attachments are stored in a private bucket and served with short-lived signed URLs. Apply the latest migration with `npx supabase db push --remote` before using this feature.
 
 Supabase sessions persist in the browser, so returning users go directly to the app until they log out. Switching storage copies planner data between the local browser and the signed-in Supabase account; signing out does not delete local planner data. Previous local-only or backend accounts and passwords are not transferred. Create a Supabase account; planner data still in this browser can be copied to it from Settings.
 
@@ -47,9 +47,9 @@ npx supabase functions deploy assistant-chat
 
 The model's availability, free-tier limits, and terms may change. The optional “Include today's task titles and habits” setting shares only that limited summary; otherwise, planner data is not added to the AI request. Voice input and read-aloud use browser speech features and require your explicit interaction.
 
-## Background browser alarms
+## Background browser notifications
 
-In-app alarms work while Smart Day is open. Background Web Push requires HTTPS, browser permission, VAPID keys, deployed Supabase Functions, and Supabase Cron. Push is best-effort: browser/OS restrictions, connectivity, and battery settings can delay or prevent delivery. A powered-off phone cannot receive app notifications.
+In-app alarms work while Smart Day is open. Background Web Push for alarms and chat messages requires HTTPS, browser permission enabled in Settings, VAPID keys, deployed Supabase Functions, and Supabase Cron for scheduled alarms. Chat notifications are sent to the recipient's opted-in push subscriptions; the sender's name and message text or attachment name are included in the notification. Push is best-effort: browser/OS restrictions, connectivity, and battery settings can delay or prevent delivery. A powered-off phone cannot receive app notifications.
 
 1. Generate a VAPID key pair locally with `npx web-push generate-vapid-keys`. Keep the private key secret; do not paste it into source files or commit it.
 2. Add the values privately to Supabase Functions secrets:
@@ -71,6 +71,7 @@ In-app alarms work while Smart Day is open. Background Web Push requires HTTPS, 
    npx supabase functions deploy push-sync
    npx supabase functions deploy push-unsubscribe
    npx supabase functions deploy push-dispatch
+   npx supabase functions deploy chat-notify
    ```
 
 4. In Supabase Database settings, enable the `pg_cron`, `pg_net`, and Vault extensions. In the SQL Editor, store the project function URL and the same `CRON_SECRET` in Vault, then schedule the dispatcher once a minute. Replace both placeholders privately; do not commit real values:
@@ -106,7 +107,7 @@ In-app alarms work while Smart Day is open. Background Web Push requires HTTPS, 
    );
    ```
 
-Background schedules store the browser push subscription and alarm/reminder titles and times in the Supabase project, including when planner storage is local. The push tables have no public RLS policies and can only be accessed by server-side functions. Supabase's Free plan has quotas and may pause inactive projects; check the current [Supabase pricing and limits](https://supabase.com/pricing).
+Background schedules store the browser push subscription and alarm/reminder titles and times in the Supabase project, including when planner storage is local. Chat notifications also use the recipient's push subscription and the message preview. The push tables have no public RLS policies and can only be accessed by server-side functions. Supabase's Free plan has quotas and may pause inactive projects; check the current [Supabase pricing and limits](https://supabase.com/pricing).
 
 ## Features and limitations
 

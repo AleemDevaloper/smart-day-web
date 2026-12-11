@@ -115,8 +115,14 @@ Deno.serve(async (request) => {
   try {
     const deviceTokenHash = await hashDeviceToken(payload.deviceToken);
     const admin = createSupabaseAdmin();
+    const authorization = request.headers.get("authorization");
+    const accessToken = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+    if (!accessToken) return jsonResponse({ message: "Authentication is required." }, 401);
+    const { data: authData, error: authError } = await admin.auth.getUser(accessToken);
+    if (authError || !authData.user) return jsonResponse({ message: "The session is invalid or expired." }, 401);
     const { error: deviceError } = await admin.from("web_push_devices").upsert({
       device_token_hash: deviceTokenHash,
+      user_id: authData.user.id,
       endpoint: payload.subscription.endpoint,
       p256dh: payload.subscription.keys.p256dh,
       auth_token: payload.subscription.keys.auth,
