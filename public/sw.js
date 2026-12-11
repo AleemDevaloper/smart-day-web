@@ -1,4 +1,4 @@
-const CACHE_NAME = "smart-day-shell-v6";
+const CACHE_NAME = "smart-day-shell-v7";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -67,7 +67,7 @@ self.addEventListener("notificationclick", (event) => {
             await client.navigate(target.href);
           }
           client.postMessage({
-            type: type === "chat" ? "CHAT_OPEN" : "ALARM_OPEN",
+            type: type === "chat" ? "CHAT_OPEN" : type === "release" ? "APP_UPDATE_OPEN" : "ALARM_OPEN",
             tag,
             requestId: event.notification.data?.requestId,
           });
@@ -90,25 +90,27 @@ self.addEventListener("push", (event) => {
 
   const title = typeof payload.title === "string" && payload.title.trim()
     ? payload.title.slice(0, 120)
-    : payload.type === "chat" ? "New Smart Day message" : "Smart Day alarm";
+    : payload.type === "chat" ? "New Smart Day message" : payload.type === "release" ? "Smart Day has been updated" : "Smart Day alarm";
   const body = typeof payload.body === "string" ? payload.body.slice(0, 240) : "";
   const tag = typeof payload.tag === "string" ? payload.tag : "smartday-background-alarm";
-  const type = payload.type === "chat" ? "chat" : "alarm";
+  const type = payload.type === "chat" ? "chat" : payload.type === "release" ? "release" : "alarm";
   const url = typeof payload.url === "string" ? payload.url : "/";
   const target = new URL(url, self.location.origin);
   const safeUrl = target.origin === self.location.origin ? target.href : self.location.origin + "/";
+  const options = {
+    body,
+    tag,
+    icon: "/logo.png",
+    badge: "/logo.png",
+    renotify: type !== "release",
+    requireInteraction: true,
+    vibrate: type === "release" ? [180, 100, 180] : [400, 180, 400, 180, 700],
+    data: { tag, url: safeUrl, type, requestId: payload.requestId, version: payload.version },
+  };
+  if (type === "release") options.actions = [{ action: "open_app", title: "Check now" }];
 
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body,
-      tag,
-      icon: "/logo.png",
-      badge: "/logo.png",
-      renotify: true,
-      requireInteraction: true,
-      vibrate: [400, 180, 400, 180, 700],
-      data: { tag, url: safeUrl, type, requestId: payload.requestId },
-    }),
+    self.registration.showNotification(title, options),
   );
 });
 

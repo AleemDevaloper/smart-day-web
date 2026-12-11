@@ -4,6 +4,7 @@ import { AppDataProvider } from "./lib/smartday";
 import { getCloudSession, clearCloudSession } from "./lib/cloudApi";
 import { useSmartDay } from "./lib/useSmartDay";
 import SmartDayShell from "./components/SmartDayShell";
+import ReleaseUpdateNotice from "./components/ReleaseUpdateNotice";
 import AssistantPage from "./pages/AssistantPage";
 import ChatPage from "./pages/ChatPage";
 import Account from "./pages/Account";
@@ -40,6 +41,7 @@ export default function App() {
   return (
     <AppDataProvider>
       <BrowserRouter>
+        <ReleaseUpdateNotice />
         <Routes>
           <Route path="/welcome" element={<AccountStart />} />
           <Route path="/login" element={<Account mode="login" />} />

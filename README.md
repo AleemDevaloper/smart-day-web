@@ -109,6 +109,23 @@ In-app alarms work while Smart Day is open. Background Web Push for alarms and c
    );
    ```
 
+### App update notifications
+
+The app checks its deployed commit version while open and shows a **Check now** refresh prompt when a newer build is available. Successful Vercel Production deployments can also send a Web Push announcement to registered devices through `.github/workflows/release-notify.yml`. To enable that broadcast:
+
+1. Apply the migration with `npx supabase db push --remote` and deploy `release-notify`.
+2. Generate a long random secret (do not reuse `CRON_SECRET`) and configure it as a Supabase Function secret:
+
+   ```powershell
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+   npx supabase secrets set APP_RELEASE_NOTIFICATION_SECRET=<long-random-secret>
+   ```
+
+3. Add GitHub Actions repository secrets named `SUPABASE_URL` and `APP_RELEASE_NOTIFICATION_SECRET`. Use the Supabase Project URL and the same random secret as above.
+4. Ensure the Vercel GitHub integration reports successful Production deployments as GitHub `deployment_status` events. The workflow sends one announcement per deployed commit. After adding secrets, run **Actions → Notify Smart Day users about production updates → Run workflow** once to announce the current commit; later production deployments are announced automatically.
+
+Push delivery is limited to devices where a user has enabled browser notifications and the device subscription is still valid. Users without push permission see the in-app update prompt the next time they visit. Browser and operating-system delivery restrictions still apply.
+
 Background schedules store the browser push subscription and alarm/reminder titles and times in the Supabase project, including when planner storage is local. Chat notifications also use the recipient's push subscription and the message preview. The push tables have no public RLS policies and can only be accessed by server-side functions. Supabase's Free plan has quotas and may pause inactive projects; check the current [Supabase pricing and limits](https://supabase.com/pricing).
 
 ## Features and limitations

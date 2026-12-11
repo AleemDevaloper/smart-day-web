@@ -1,0 +1,35 @@
+name: Notify Smart Day users about production updates
+
+on:
+  deployment_status:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send release notification to opted-in devices
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          APP_RELEASE_NOTIFICATION_SECRET: ${{ secrets.APP_RELEASE_NOTIFICATION_SECRET }}
+          RELEASE_VERSION: ${{ github.event_name == 'deployment_status' && github.event.deployment.sha || github.sha }}
+        run: |
+          set -eu
+          if [ -z "$SUPABASE_URL" ] || [ -z "$APP_RELEASE_NOTIFICATION_SECRET" ]; then
+            echo "::warning::Set SUPABASE_URL and APP_RELEASE_NOTIFICATION_SECRET to enable release notifications."
+            exit 0
+          fi
+          if [ -z "$RELEASE_VERSION" ]; then
+            echo "::error::Could not determine the deployed commit version."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error \
+            --retry 3 --retry-all-errors --retry-delay 5 --max-time 60 \
+            --request POST "${SUPABASE_URL%/}/functions/v1/release-notify" \
+            --header "Content-Type: application/json" \
+            --header "x-release-secret: ${APP_RELEASE_NOTIFICATION_SECRET}" \
+            --data "{\"version\":\"${RELEASE_VERSION}\"}"

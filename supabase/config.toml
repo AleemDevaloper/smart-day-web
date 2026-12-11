@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.chat-notify]
 verify_jwt = true
+
+[functions.release-notify]
+verify_jwt = false
